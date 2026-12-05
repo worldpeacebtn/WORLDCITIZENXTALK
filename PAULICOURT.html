@@ -1,0 +1,2301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="color-scheme" content="dark" />
+<title>WORLDCITIZEN-TALK // TRIBUNAL 004 — The Apocalypse Project</title>
+<style>
+  /* ============================================================
+     TOKENS
+     ============================================================ */
+  :root {
+    --bg: #06050b;
+    --panel: rgba(14, 11, 28, 0.72);
+    --panel-solid: #0d0a1c;
+    --pink: #ff2a85;
+    --cyan: #00f0ff;
+    --amber: #ff9e00;
+    --green: #00ff9d;
+    --red: #ff3355;
+    --text: #f3f4f8;
+    --muted: #9698b8;
+    --border: rgba(0, 240, 255, 0.35);
+    --glow-cyan: 0 0 24px rgba(0, 240, 255, 0.45);
+    --glow-pink: 0 0 24px rgba(255, 42, 133, 0.45);
+    --glow-green: 0 0 24px rgba(0, 255, 157, 0.45);
+    --font-mono: 'Courier New', Courier, monospace;
+    --font-display: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body, #root { width: 100%; height: 100%; overflow: hidden; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-display);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection { background: var(--pink); color: #fff; }
+
+  :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; border-radius: 6px; }
+
+  /* ============================================================
+     STAGE
+     ============================================================ */
+  #scene-canvas {
+    position: fixed; inset: 0;
+    width: 100vw; height: 100vh;
+    z-index: 0;
+    display: block;
+  }
+
+  .stage {
+    position: fixed; inset: 0;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    pointer-events: none;
+  }
+  .stage > * { pointer-events: auto; }
+
+  .vignette {
+    position: fixed; inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background:
+      radial-gradient(ellipse 80% 60% at 50% 100%, rgba(255, 42, 133, 0.12), transparent 70%),
+      radial-gradient(ellipse 70% 50% at 50% 0%, rgba(0, 240, 255, 0.10), transparent 70%),
+      linear-gradient(180deg, transparent 60%, rgba(6, 5, 11, 0.55) 100%);
+  }
+
+  .scanlines {
+    position: fixed; inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 240, 255, 0.03) 0px,
+      rgba(0, 240, 255, 0.03) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    mix-blend-mode: overlay;
+    opacity: 0.5;
+  }
+
+  /* ============================================================
+     HUD
+     ============================================================ */
+  .hud {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.65rem 1.1rem;
+    background: linear-gradient(180deg, rgba(6, 5, 11, 0.92), rgba(6, 5, 11, 0.55));
+    border-bottom: 1px solid rgba(0, 240, 255, 0.18);
+    backdrop-filter: blur(14px);
+    flex-shrink: 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    min-width: 0;
+  }
+
+  .brand-badge {
+    background: var(--amber);
+    color: #000;
+    font-weight: 900;
+    font-size: 0.62rem;
+    padding: 0.22rem 0.5rem;
+    border-radius: 3px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    box-shadow: 0 0 12px rgba(255, 158, 0, 0.5);
+  }
+
+  .brand h1 {
+    font-size: 0.92rem;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    text-shadow: 0 0 14px rgba(0, 240, 255, 0.7);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .hud-right {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .age-pills {
+    display: flex;
+    gap: 0.25rem;
+    padding: 0.2rem;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+  }
+
+  .age-pill {
+    background: transparent;
+    border: none;
+    color: var(--muted);
+    padding: 0.28rem 0.6rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.2s var(--ease);
+    white-space: nowrap;
+  }
+  .age-pill:hover { color: var(--text); }
+  .age-pill.active {
+    background: var(--cyan);
+    color: #000;
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.6);
+  }
+
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.35rem 0.7rem;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid var(--border);
+    border-radius: 999px;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .progress strong { color: var(--cyan); }
+
+  .btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 0.42rem 0.85rem;
+    border-radius: 6px;
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-family: inherit;
+    cursor: pointer;
+    letter-spacing: 0.04em;
+    transition: all 0.2s var(--ease);
+    white-space: nowrap;
+  }
+  .btn:hover { border-color: var(--cyan); box-shadow: var(--glow-cyan); }
+  .btn:active { transform: translateY(1px); }
+  .btn.primary {
+    background: linear-gradient(135deg, var(--pink), #a0188c);
+    border: none;
+    color: #fff;
+    box-shadow: var(--glow-pink);
+  }
+  .btn.primary:hover { box-shadow: 0 0 32px rgba(255, 42, 133, 0.7); }
+  .btn.success {
+    background: linear-gradient(135deg, var(--green), #00b070);
+    border: none;
+    color: #000;
+    box-shadow: var(--glow-green);
+  }
+  .btn.ghost {
+    background: transparent;
+    border-color: rgba(255, 255, 255, 0.15);
+    color: var(--muted);
+  }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+  .btn:disabled:hover { box-shadow: none; border-color: var(--border); }
+
+  /* ============================================================
+     MAIN STAGE
+     ============================================================ */
+  .main {
+    flex: 1;
+    overflow-y: auto;
+    overflow-x: hidden;
+    padding: 1.5rem 1rem 2rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    scrollbar-width: thin;
+    scrollbar-color: var(--cyan) transparent;
+  }
+  .main::-webkit-scrollbar { width: 8px; }
+  .main::-webkit-scrollbar-track { background: transparent; }
+  .main::-webkit-scrollbar-thumb { background: rgba(0, 240, 255, 0.4); border-radius: 4px; }
+
+  .screen {
+    width: 100%;
+    max-width: 1080px;
+    margin: auto;
+    animation: screenIn 0.6s var(--ease) both;
+  }
+  @keyframes screenIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  /* ============================================================
+     PANELS
+     ============================================================ */
+  .panel {
+    position: relative;
+    background: var(--panel);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 1.4rem 1.6rem;
+    box-shadow:
+      0 20px 60px rgba(0, 0, 0, 0.5),
+      inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    margin-bottom: 1.1rem;
+  }
+  .panel::before, .panel::after {
+    content: "";
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border: 2px solid var(--cyan);
+    pointer-events: none;
+  }
+  .panel::before {
+    top: -1px; left: -1px;
+    border-right: none; border-bottom: none;
+    border-top-left-radius: 12px;
+    box-shadow: -2px -2px 12px rgba(0, 240, 255, 0.4);
+  }
+  .panel::after {
+    bottom: -1px; right: -1px;
+    border-left: none; border-top: none;
+    border-bottom-right-radius: 12px;
+    box-shadow: 2px 2px 12px rgba(0, 240, 255, 0.4);
+  }
+
+  .panel.amber::before, .panel.amber::after { border-color: var(--amber); }
+  .panel.pink::before, .panel.pink::after { border-color: var(--pink); }
+  .panel.green::before, .panel.green::after { border-color: var(--green); }
+
+  .eyebrow {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.64rem;
+    letter-spacing: 0.16em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+  .eyebrow.amber { color: var(--amber); }
+  .eyebrow.pink { color: var(--pink); }
+  .eyebrow.green { color: var(--green); }
+
+  .h2 {
+    font-size: clamp(1.3rem, 3vw, 1.75rem);
+    font-weight: 900;
+    letter-spacing: 0.01em;
+    line-height: 1.2;
+    margin-bottom: 0.7rem;
+    text-shadow: 0 0 30px rgba(0, 240, 255, 0.35);
+  }
+
+  .h3 {
+    font-size: 1.05rem;
+    font-weight: 800;
+    letter-spacing: 0.02em;
+    margin-bottom: 0.5rem;
+    color: var(--cyan);
+  }
+
+  .body-text {
+    font-size: 0.94rem;
+    line-height: 1.7;
+    color: var(--text);
+    max-width: 68ch;
+  }
+  .body-text + .body-text { margin-top: 0.7rem; }
+
+  .muted { color: var(--muted); }
+  .small { font-size: 0.8rem; line-height: 1.55; }
+
+  /* ============================================================
+     TITLE SCREEN
+     ============================================================ */
+  .title-screen {
+    text-align: center;
+    padding: 2rem 1rem;
+  }
+
+  .title-kicker {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.35em;
+    color: var(--amber);
+    margin-bottom: 1rem;
+    text-transform: uppercase;
+    animation: pulseText 2.5s ease-in-out infinite;
+  }
+  @keyframes pulseText {
+    0%, 100% { opacity: 0.6; }
+    50% { opacity: 1; }
+  }
+
+  .title-main {
+    font-size: clamp(2.2rem, 7vw, 4.2rem);
+    font-weight: 900;
+    letter-spacing: 0.02em;
+    line-height: 0.95;
+    margin-bottom: 0.5rem;
+    background: linear-gradient(135deg, var(--cyan) 0%, var(--pink) 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(0 0 30px rgba(0, 240, 255, 0.4));
+  }
+
+  .title-sub {
+    font-size: clamp(1rem, 2.4vw, 1.4rem);
+    font-weight: 700;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: var(--text);
+    margin-bottom: 0.5rem;
+  }
+
+  .title-loc {
+    font-family: var(--font-mono);
+    font-size: 0.78rem;
+    letter-spacing: 0.2em;
+    color: var(--muted);
+    margin-bottom: 2.5rem;
+    text-transform: uppercase;
+  }
+
+  .title-divider {
+    width: 120px;
+    height: 2px;
+    margin: 0 auto 2.5rem;
+    background: linear-gradient(90deg, transparent, var(--pink), var(--cyan), transparent);
+    box-shadow: 0 0 16px rgba(255, 42, 133, 0.6);
+  }
+
+  .title-tag {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    color: var(--pink);
+    border: 1px solid var(--pink);
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    margin-bottom: 1.6rem;
+    box-shadow: 0 0 20px rgba(255, 42, 133, 0.3);
+  }
+
+  .title-tagline {
+    max-width: 56ch;
+    margin: 0 auto 2rem;
+    font-size: 1rem;
+    line-height: 1.65;
+    color: var(--muted);
+  }
+
+  /* ============================================================
+     ACTS
+     ============================================================ */
+  .acts-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.5rem;
+    margin-bottom: 1.2rem;
+  }
+
+  .act-tab {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.7rem 0.6rem;
+    color: var(--muted);
+    font-family: inherit;
+    font-size: 0.75rem;
+    font-weight: 800;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    text-align: center;
+    transition: all 0.2s var(--ease);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    align-items: center;
+  }
+  .act-tab .act-roman {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    color: var(--muted);
+    letter-spacing: 0.14em;
+  }
+  .act-tab:hover { border-color: var(--cyan); color: var(--text); }
+  .act-tab.active {
+    border-color: var(--pink);
+    color: var(--text);
+    background: rgba(255, 42, 133, 0.14);
+    box-shadow: 0 0 20px rgba(255, 42, 133, 0.35);
+  }
+  .act-tab.active .act-roman { color: var(--pink); }
+  .act-tab.seen::after {
+    content: "✔";
+    color: var(--green);
+    font-size: 0.7rem;
+  }
+
+  .act-body {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 1.3rem;
+    align-items: start;
+  }
+  @media (max-width: 800px) {
+    .act-body { grid-template-columns: 1fr; }
+  }
+
+  .kw-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    margin: 0.8rem 0 1rem;
+  }
+  .kw {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    padding: 0.24rem 0.55rem;
+    border-radius: 4px;
+    background: rgba(0, 240, 255, 0.1);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    font-weight: 700;
+  }
+
+  .athena-card {
+    background: linear-gradient(180deg, rgba(255, 42, 133, 0.14) 0%, rgba(14, 11, 28, 0.7) 100%);
+    border: 1px solid var(--pink);
+    border-radius: 10px;
+    padding: 1rem;
+    position: sticky;
+    top: 1rem;
+  }
+
+  .athena-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.08em;
+    color: var(--pink);
+    font-weight: 700;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .athena-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--pink);
+    box-shadow: 0 0 10px var(--pink);
+    animation: pulseDot 1.6s ease-in-out infinite;
+  }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.35; transform: scale(0.8); }
+  }
+
+  .athena-tag {
+    background: rgba(255, 42, 133, 0.18);
+    border: 1px solid var(--pink);
+    padding: 0.14rem 0.42rem;
+    border-radius: 3px;
+    font-size: 0.62rem;
+    color: var(--pink);
+    margin-left: auto;
+  }
+
+  .athena-ref {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    color: var(--muted);
+    letter-spacing: 0.05em;
+    margin-bottom: 0.5rem;
+    word-break: break-word;
+  }
+
+  .athena-text {
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  .facts-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    margin-top: 0.9rem;
+  }
+  .facts-list li {
+    padding: 0.6rem 0.8rem;
+    background: rgba(255, 255, 255, 0.04);
+    border-left: 3px solid var(--amber);
+    border-radius: 0 6px 6px 0;
+    font-size: 0.85rem;
+    line-height: 1.55;
+  }
+  .facts-list li strong {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    color: var(--amber);
+    display: block;
+    margin-bottom: 0.2rem;
+    text-transform: uppercase;
+  }
+
+  /* ============================================================
+     EVIDENCE MATCHING
+     ============================================================ */
+  .evidence-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1.2rem;
+  }
+  @media (max-width: 800px) {
+    .evidence-grid { grid-template-columns: 1fr; }
+  }
+
+  .evidence-column-title {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    margin-bottom: 0.7rem;
+    font-weight: 700;
+  }
+
+  .evidence-card {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 0.8rem 0.9rem;
+    margin-bottom: 0.55rem;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+    position: relative;
+  }
+  .evidence-card:hover {
+    border-color: var(--amber);
+    transform: translateX(4px);
+    box-shadow: -4px 0 0 var(--amber);
+  }
+  .evidence-card.selected {
+    border-color: var(--amber);
+    background: rgba(255, 158, 0, 0.12);
+    box-shadow: 0 0 20px rgba(255, 158, 0, 0.3);
+  }
+  .evidence-card.matched {
+    border-color: var(--green);
+    background: rgba(0, 255, 157, 0.08);
+    opacity: 0.6;
+    cursor: default;
+  }
+  .evidence-card.matched:hover { transform: none; box-shadow: none; }
+
+  .evidence-tag {
+    font-family: var(--font-mono);
+    font-size: 0.6rem;
+    letter-spacing: 0.1em;
+    color: var(--amber);
+    margin-bottom: 0.25rem;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+  }
+  .evidence-title {
+    font-size: 0.85rem;
+    font-weight: 800;
+    color: var(--text);
+    margin-bottom: 0.2rem;
+  }
+  .evidence-desc {
+    font-size: 0.76rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  .slot {
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px dashed var(--border);
+    border-radius: 8px;
+    padding: 0.8rem 0.9rem;
+    margin-bottom: 0.55rem;
+    transition: all 0.2s var(--ease);
+    cursor: pointer;
+  }
+  .slot:hover { border-color: var(--cyan); }
+  .slot.filled {
+    border-style: solid;
+    border-color: var(--green);
+    background: rgba(0, 255, 157, 0.08);
+  }
+  .slot.highlight {
+    border-color: var(--amber);
+    background: rgba(255, 158, 0, 0.1);
+    animation: slotPulse 1s ease-in-out infinite;
+  }
+  @keyframes slotPulse {
+    0%, 100% { box-shadow: 0 0 0 rgba(255, 158, 0, 0); }
+    50% { box-shadow: 0 0 20px rgba(255, 158, 0, 0.5); }
+  }
+  .slot-code {
+    font-family: var(--font-mono);
+    font-size: 0.62rem;
+    letter-spacing: 0.08em;
+    color: var(--cyan);
+    margin-bottom: 0.2rem;
+    font-weight: 700;
+  }
+  .slot-name {
+    font-size: 0.82rem;
+    font-weight: 700;
+    color: var(--text);
+  }
+  .slot-filled {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin-top: 0.4rem;
+    font-size: 0.75rem;
+    color: var(--green);
+    font-weight: 700;
+  }
+
+  /* ============================================================
+     WITNESS
+     ============================================================ */
+  .witness-stage {
+    background: linear-gradient(180deg, rgba(255, 42, 133, 0.1), transparent 60%);
+    border: 1px solid var(--pink);
+    border-radius: 12px;
+    padding: 1.4rem;
+    margin-bottom: 1.1rem;
+    position: relative;
+  }
+
+  .witness-name {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--pink);
+    font-weight: 700;
+    margin-bottom: 0.9rem;
+    text-transform: uppercase;
+  }
+  .witness-avatar {
+    font-size: 1.4rem;
+    filter: drop-shadow(0 0 8px var(--pink));
+  }
+
+  .statement {
+    background: rgba(0, 0, 0, 0.45);
+    border: 1px solid rgba(255, 42, 133, 0.3);
+    border-radius: 10px;
+    padding: 0.9rem 1.1rem;
+    margin-bottom: 0.65rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.9rem;
+    transition: all 0.2s var(--ease);
+  }
+  .statement:hover { border-color: var(--pink); }
+  .statement.found {
+    border-color: var(--green);
+    background: rgba(0, 255, 157, 0.08);
+  }
+  .statement-text {
+    font-size: 0.9rem;
+    line-height: 1.5;
+    font-style: italic;
+    color: var(--text);
+    flex: 1;
+  }
+  .press-btn {
+    background: rgba(255, 42, 133, 0.15);
+    border: 1px solid var(--pink);
+    color: var(--pink);
+    padding: 0.4rem 0.9rem;
+    border-radius: 6px;
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-family: inherit;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: all 0.2s var(--ease);
+    white-space: nowrap;
+  }
+  .press-btn:hover { background: var(--pink); color: #fff; box-shadow: var(--glow-pink); }
+  .press-btn:disabled { opacity: 0.4; cursor: default; }
+
+  .contradiction {
+    background: rgba(0, 255, 157, 0.08);
+    border: 1px solid var(--green);
+    border-left: 4px solid var(--green);
+    border-radius: 0 8px 8px 0;
+    padding: 0.8rem 1rem;
+    margin: 0.5rem 0 0.8rem 1.5rem;
+    font-size: 0.85rem;
+    line-height: 1.55;
+    animation: screenIn 0.4s var(--ease) both;
+  }
+  .contradiction strong {
+    color: var(--green);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    display: block;
+    margin-bottom: 0.3rem;
+    text-transform: uppercase;
+  }
+
+  /* ============================================================
+     SUPPORT DEMANDS
+     ============================================================ */
+  .demands-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.7rem;
+  }
+  @media (max-width: 700px) {
+    .demands-grid { grid-template-columns: 1fr; }
+  }
+
+  .demand {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.9rem 1rem;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+    text-align: left;
+    font-family: inherit;
+    color: var(--text);
+  }
+  .demand:hover { border-color: var(--cyan); transform: translateY(-2px); }
+  .demand.selected {
+    border-color: var(--green);
+    background: rgba(0, 255, 157, 0.1);
+    box-shadow: 0 0 20px rgba(0, 255, 157, 0.25);
+  }
+  .demand.disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  .demand.disabled:hover { transform: none; border-color: var(--border); }
+  .demand-title {
+    font-size: 0.85rem;
+    font-weight: 800;
+    margin-bottom: 0.35rem;
+    line-height: 1.35;
+  }
+  .demand-why {
+    font-size: 0.75rem;
+    color: var(--muted);
+    line-height: 1.5;
+    margin-bottom: 0.4rem;
+  }
+  .demand-gap {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--cyan);
+    letter-spacing: 0.05em;
+  }
+  .demand-gap strong { color: var(--green); }
+
+  /* ============================================================
+     VERDICT
+     ============================================================ */
+  .verdict-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 0.8rem;
+  }
+
+  .verdict-card {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.1rem 1.2rem;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+    text-align: left;
+    font-family: inherit;
+    color: var(--text);
+    position: relative;
+    overflow: hidden;
+  }
+  .verdict-card:hover {
+    transform: translateY(-2px);
+    border-color: var(--cyan);
+    box-shadow: 0 0 24px rgba(0, 240, 255, 0.2);
+  }
+  .verdict-card.chosen {
+    border-color: var(--green);
+    background: rgba(0, 255, 157, 0.08);
+    box-shadow: 0 0 32px rgba(0, 255, 157, 0.3);
+  }
+  .verdict-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.8rem;
+    margin-bottom: 0.5rem;
+    flex-wrap: wrap;
+  }
+  .verdict-label {
+    font-size: 1rem;
+    font-weight: 900;
+    line-height: 1.3;
+  }
+  .verdict-gap {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    color: var(--amber);
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+  }
+  .verdict-desc {
+    font-size: 0.82rem;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+
+  /* ============================================================
+     EPILOGUE
+     ============================================================ */
+  .waves-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.7rem;
+    margin: 1rem 0;
+  }
+  @media (max-width: 700px) {
+    .waves-grid { grid-template-columns: 1fr; }
+  }
+
+  .wave {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 0.85rem;
+  }
+  .wave-title {
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.1em;
+    color: var(--cyan);
+    text-transform: uppercase;
+    font-weight: 700;
+    margin-bottom: 0.4rem;
+  }
+  .wave-text {
+    font-size: 0.8rem;
+    line-height: 1.5;
+    color: var(--text);
+  }
+
+  .table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.82rem;
+    margin: 0.8rem 0;
+  }
+  .table th {
+    text-align: left;
+    padding: 0.6rem 0.7rem;
+    background: rgba(0, 240, 255, 0.1);
+    border-bottom: 1px solid var(--border);
+    font-family: var(--font-mono);
+    font-size: 0.66rem;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--cyan);
+    font-weight: 700;
+  }
+  .table td {
+    padding: 0.6rem 0.7rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    line-height: 1.5;
+  }
+  .table tr:last-child td { border-bottom: none; }
+  .table td:first-child { font-weight: 700; }
+
+  /* ============================================================
+     OBJECTION EFFECT
+     ============================================================ */
+  .objection {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    background: radial-gradient(circle at center, rgba(255, 42, 133, 0.3), transparent 70%);
+    animation: objFlash 0.9s var(--ease) both;
+  }
+  .objection-text {
+    font-size: clamp(3rem, 12vw, 8rem);
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: var(--pink);
+    text-shadow:
+      0 0 20px var(--pink),
+      0 0 40px var(--pink),
+      0 0 80px var(--pink),
+      6px 6px 0 rgba(0, 0, 0, 0.5);
+    transform: rotate(-6deg);
+    animation: objZoom 0.9s var(--ease) both;
+  }
+  @keyframes objFlash {
+    0% { opacity: 0; }
+    10%, 60% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+  @keyframes objZoom {
+    0% { transform: scale(0.3) rotate(-20deg); opacity: 0; }
+    30% { transform: scale(1.15) rotate(-3deg); opacity: 1; }
+    60% { transform: scale(1) rotate(-6deg); opacity: 1; }
+    100% { transform: scale(1.4) rotate(-10deg); opacity: 0; }
+  }
+
+  .gotcha {
+    position: fixed;
+    inset: 0;
+    z-index: 200;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    background: radial-gradient(circle at center, rgba(0, 255, 157, 0.25), transparent 70%);
+    animation: objFlash 0.9s var(--ease) both;
+  }
+  .gotcha-text {
+    font-size: clamp(2.4rem, 10vw, 6rem);
+    font-weight: 900;
+    letter-spacing: 0.05em;
+    color: var(--green);
+    text-shadow:
+      0 0 20px var(--green),
+      0 0 40px var(--green),
+      6px 6px 0 rgba(0, 0, 0, 0.5);
+    transform: rotate(-4deg);
+    animation: objZoom 0.9s var(--ease) both;
+  }
+
+  /* ============================================================
+     ACTION BAR
+     ============================================================ */
+  .action-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.7rem;
+    flex-wrap: wrap;
+    margin-top: 1.2rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--border);
+  }
+  .action-bar .left { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+  .action-bar .right { display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.06em;
+    color: var(--cyan);
+    padding: 0.35rem 0.75rem;
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px solid rgba(0, 240, 255, 0.3);
+    border-radius: 999px;
+  }
+  .status-badge.green { color: var(--green); background: rgba(0, 255, 157, 0.08); border-color: rgba(0, 255, 157, 0.3); }
+  .status-badge.amber { color: var(--amber); background: rgba(255, 158, 0, 0.08); border-color: rgba(255, 158, 0, 0.3); }
+  .status-badge.pink { color: var(--pink); background: rgba(255, 42, 133, 0.08); border-color: rgba(255, 42, 133, 0.3); }
+
+  /* ============================================================
+     WARNING BANNER
+     ============================================================ */
+  .warning-banner {
+    background: linear-gradient(90deg, rgba(255, 51, 85, 0.2), rgba(255, 158, 0, 0.15));
+    border: 1px solid var(--red);
+    border-left: 4px solid var(--red);
+    border-radius: 0 8px 8px 0;
+    padding: 0.8rem 1rem;
+    margin: 1rem 0;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+  }
+  .warning-banner .icon { font-size: 1.2rem; flex-shrink: 0; }
+  .warning-banner strong { color: var(--red); }
+
+  /* ============================================================
+     UTILITY
+     ============================================================ */
+  .stack { display: flex; flex-direction: column; gap: 0.6rem; }
+  .row { display: flex; gap: 0.6rem; align-items: center; flex-wrap: wrap; }
+  .center { text-align: center; }
+  .mt-1 { margin-top: 0.7rem; }
+  .mt-2 { margin-top: 1.2rem; }
+  .mb-1 { margin-bottom: 0.7rem; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+
+  @media (max-width: 640px) {
+    .hud { padding: 0.55rem 0.7rem; flex-wrap: wrap; }
+    .brand h1 { font-size: 0.78rem; }
+    .age-pills { display: none; }
+    .main { padding: 1rem 0.7rem 2rem; }
+    .panel { padding: 1.1rem; }
+    .acts-tabs { gap: 0.3rem; }
+    .act-tab { font-size: 0.66rem; padding: 0.55rem 0.35rem; }
+  }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<script type="text/babel" data-presets="react">
+/* ============================================================
+   THREE.JS SCENE — ST. PAULI HOLO-TRIBUNAL
+   ============================================================ */
+function initThreeScene(canvas) {
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x06050b, 0.018);
+
+  const camera = new THREE.PerspectiveCamera(
+    62,
+    window.innerWidth / window.innerHeight,
+    0.1,
+    200
+  );
+  camera.position.set(0, 3.2, 11);
+  camera.lookAt(0, 1.8, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.setClearColor(0x000000, 0);
+
+  // ---------- GRID FLOOR ----------
+  const grid = new THREE.GridHelper(80, 40, 0xff2a85, 0x0a2a3a);
+  grid.position.y = 0;
+  grid.material.transparent = true;
+  grid.material.opacity = 0.55;
+  scene.add(grid);
+
+  const grid2 = new THREE.GridHelper(80, 80, 0x00f0ff, 0x00f0ff);
+  grid2.position.y = 0.02;
+  grid2.material.transparent = true;
+  grid2.material.opacity = 0.08;
+  scene.add(grid2);
+
+  // ---------- CENTRAL ALTAR ----------
+  const altar = new THREE.Group();
+  altar.position.y = 0;
+
+  // Base glow cylinder
+  const baseMat = new THREE.MeshBasicMaterial({
+    color: 0x00f0ff, transparent: true, opacity: 0.15, side: THREE.DoubleSide
+  });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.9, 0.08, 48), baseMat);
+  base.position.y = 0.04;
+  altar.add(base);
+
+  const base2 = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.2, 0.12, 32), baseMat);
+  base2.position.y = 0.1;
+  altar.add(base2);
+
+  // Rotating neon rings
+  const rings = [];
+  for (let i = 0; i < 4; i++) {
+    const color = i % 2 === 0 ? 0x00f0ff : 0xff2a85;
+    const ring = new THREE.Mesh(
+      new THREE.TorusGeometry(1.4 + i * 0.42, 0.025, 8, 80),
+      new THREE.MeshBasicMaterial({
+        color, transparent: true, opacity: 0.85 - i * 0.12
+      })
+    );
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.35 + i * 0.42;
+    altar.add(ring);
+    rings.push({ mesh: ring, speed: (i % 2 === 0 ? 1 : -1) * (0.25 + i * 0.08) });
+  }
+
+  // Vertical holo beam
+  const beam = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.35, 0.7, 9, 24, 1, true),
+    new THREE.MeshBasicMaterial({
+      color: 0x00f0ff, transparent: true, opacity: 0.06, side: THREE.DoubleSide
+    })
+  );
+  beam.position.y = 4.5;
+  altar.add(beam);
+
+  // Core orb
+  const orb = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(0.28, 1),
+    new THREE.MeshBasicMaterial({ color: 0x00f0ff, transparent: true, opacity: 0.9 })
+  );
+  orb.position.y = 1.4;
+  altar.add(orb);
+
+  // Point light glow
+  const light = new THREE.PointLight(0x00f0ff, 2, 20);
+  light.position.set(0, 2, 0);
+  altar.add(light);
+
+  const pinkLight = new THREE.PointLight(0xff2a85, 1.2, 18);
+  pinkLight.position.set(0, 0.5, 0);
+  altar.add(pinkLight);
+
+  scene.add(altar);
+
+  // ---------- BACKGROUND BUILDINGS (St. Pauli silhouettes) ----------
+  const buildings = [];
+  const buildingPositions = [];
+  for (let i = 0; i < 26; i++) {
+    // skip a gap in the center front
+    const angle = (i / 26) * Math.PI * 2;
+    if (angle > Math.PI * 0.7 && angle < Math.PI * 1.3) continue;
+
+    const radius = 13 + Math.random() * 9;
+    const h = 2.5 + Math.random() * 7;
+    const w = 1.2 + Math.random() * 1.8;
+    const d = 1.2 + Math.random() * 1.8;
+
+    const geo = new THREE.BoxGeometry(w, h, d);
+    const isPink = Math.random() > 0.55;
+    const mat = new THREE.MeshBasicMaterial({
+      color: isPink ? 0x1a0f22 : 0x0a1520,
+      transparent: true,
+      opacity: 0.75
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+
+    const px = Math.cos(angle) * radius;
+    const pz = Math.sin(angle) * radius - 4;
+    mesh.position.set(px, h / 2, pz);
+    mesh.rotation.y = Math.random() * Math.PI;
+
+    // Neon edges
+    const edges = new THREE.EdgesGeometry(geo);
+    const line = new THREE.LineSegments(
+      edges,
+      new THREE.LineBasicMaterial({
+        color: isPink ? 0xff2a85 : 0x00f0ff,
+        transparent: true,
+        opacity: 0.6
+      })
+    );
+    mesh.add(line);
+
+    scene.add(mesh);
+    buildings.push(mesh);
+    buildingPositions.push({ x: px, z: pz, h });
+  }
+
+  // ---------- FLOATING PARTICLES ----------
+  const particleCount = 400;
+  const particleGeo = new THREE.BufferGeometry();
+  const positions = new Float32Array(particleCount * 3);
+  const speeds = new Float32Array(particleCount);
+  for (let i = 0; i < particleCount; i++) {
+    positions[i * 3] = (Math.random() - 0.5) * 60;
+    positions[i * 3 + 1] = Math.random() * 20;
+    positions[i * 3 + 2] = (Math.random() - 0.5) * 60 - 4;
+    speeds[i] = 0.005 + Math.random() * 0.015;
+  }
+  particleGeo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  const particles = new THREE.Points(
+    particleGeo,
+    new THREE.PointsMaterial({
+      color: 0x00f0ff,
+      size: 0.08,
+      transparent: true,
+      opacity: 0.8,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  scene.add(particles);
+
+  // Pink particle layer
+  const pinkPositions = new Float32Array(150 * 3);
+  for (let i = 0; i < 150; i++) {
+    pinkPositions[i * 3] = (Math.random() - 0.5) * 70;
+    pinkPositions[i * 3 + 1] = Math.random() * 15;
+    pinkPositions[i * 3 + 2] = (Math.random() - 0.5) * 70 - 4;
+  }
+  const pinkGeo = new THREE.BufferGeometry();
+  pinkGeo.setAttribute('position', new THREE.BufferAttribute(pinkPositions, 3));
+  const pinkParticles = new THREE.Points(
+    pinkGeo,
+    new THREE.PointsMaterial({
+      color: 0xff2a85,
+      size: 0.12,
+      transparent: true,
+      opacity: 0.7,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false
+    })
+  );
+  scene.add(pinkParticles);
+
+  // ---------- ANIMATION ----------
+  const clock = new THREE.Clock();
+  let rafId;
+
+  function animate() {
+    const t = clock.getElapsedTime();
+
+    // Camera breathing
+    camera.position.x = Math.sin(t * 0.12) * 1.2;
+    camera.position.y = 3.2 + Math.sin(t * 0.18) * 0.25;
+    camera.lookAt(0, 1.8, 0);
+
+    // Rings rotation
+    rings.forEach((r) => {
+      r.mesh.rotation.z = t * r.speed;
+    });
+
+    // Orb rotation + pulse
+    orb.rotation.x = t * 0.6;
+    orb.rotation.y = t * 0.4;
+    const orbPulse = 1 + Math.sin(t * 2.5) * 0.15;
+    orb.scale.setScalar(orbPulse);
+
+    // Altar breathing
+    const altarPulse = 1 + Math.sin(t * 1.2) * 0.03;
+    altar.scale.set(altarPulse, 1, altarPulse);
+
+    // Light pulse
+    light.intensity = 1.8 + Math.sin(t * 2) * 0.4;
+    pinkLight.intensity = 1.0 + Math.sin(t * 1.7 + 1) * 0.3;
+
+    // Particles upward
+    const pos = particles.geometry.attributes.position;
+    for (let i = 0; i < particleCount; i++) {
+      pos.array[i * 3 + 1] += speeds[i];
+      if (pos.array[i * 3 + 1] > 20) pos.array[i * 3 + 1] = 0;
+    }
+    pos.needsUpdate = true;
+
+    const ppos = pinkParticles.geometry.attributes.position;
+    for (let i = 0; i < 150; i++) {
+      ppos.array[i * 3 + 1] += 0.008;
+      if (ppos.array[i * 3 + 1] > 15) ppos.array[i * 3 + 1] = 0;
+    }
+    ppos.needsUpdate = true;
+
+    // Buildings gentle bob
+    buildings.forEach((b, i) => {
+      b.position.y = (b.geometry.parameters.height / 2) + Math.sin(t * 0.5 + i) * 0.1;
+    });
+
+    renderer.render(scene, camera);
+    rafId = requestAnimationFrame(animate);
+  }
+  animate();
+
+  // ---------- RESIZE ----------
+  function onResize() {
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+  }
+  window.addEventListener('resize', onResize);
+
+  return () => {
+    cancelAnimationFrame(rafId);
+    window.removeEventListener('resize', onResize);
+    renderer.dispose();
+  };
+}
+
+/* ============================================================
+   GAME DATA — THE APOCALYPSE PROJECT
+   ============================================================ */
+const ACTS = [
+  {
+    id: 'act1',
+    roman: 'ACT I',
+    label: 'The Sabotaged Bridge',
+    title: {
+      kids: 'Act I: The Bridge They Broke',
+      youngsters: 'Act I: Sabotaged Project, Kidnapped Team, Invisible Cage',
+      youngadults: 'Act I: Humanitarian Sabotage & Systemic Coercive Control',
+      adults: 'Act I: Project Sabotage, Trafficking & Non-Physical Captivity'
+    },
+    body: {
+      kids: 'A group wanted to help people in Hamburg. A secret cult was afraid of that help, so they broke the project, took the helpers away, and made everyone too scared to speak. Nobody hit anyone — but the helpers could not leave, could not talk, and could not prove what was happening.',
+      youngsters: 'The team had funding, city contacts, test data, and a presentation date. The cult infiltrated the project, kidnapped team members, moved them between locations inside Hamburg, and used corrupt doctors to write false diagnoses into their medical files. The team was isolated, discredited, and trapped without a single visible bruise.',
+      youngadults: 'Seven years ago, a humanitarian project with public funding, institutional partners, and beta dummies was sabotaged by an apocalyptic cult whose operations the project would have directly disrupted. Team members were trafficked within their own town, subjected to coercive control, and stripped of social and legal identity through false medical diagnoses. The cult\'s goal: destabilise the Federal Republic and the EU through a self-fulfilling apocalyptic prophecy.',
+      adults: 'Case documents the sabotage of a humanitarian project that would have directly curtailed an apocalyptic cult\'s operations in Hamburg and beyond. The cult carried out coordinated kidnapping, internal trafficking, coercive control, and reputational destruction via compromised medical professionals. False diagnoses were entered into the public health system. The cult\'s stated objective was the destabilisation of Germany and the EU through the imposition of its apocalyptic ideology.'
+    },
+    keywords: ['#ProjectSabotage', '#CoerciveControl', '#Trafficking', '#FalseDiagnosis', '#VStGB7'],
+    athena: 'ATHENA-AI RULING: Insufficient evidence of severe bodily harm (§ 223 StGB). Financial control and reputational management do not meet the threshold for kidnapping (§ 239 StGB). The trafficking allegations lack corroborating medical evidence because the medical data was, according to the survivors, fabricated by the same institutions now asked to verify it. Recommendation: Dismiss as fragmented civil disputes.',
+    facts: [
+      'TACTIC: Sabotage of humanitarian infrastructure + coercive control + internal trafficking.',
+      'EVIDENCE: Funding documents, city contracts, beta-test dummies, survivors\' 2-year documentation log, defector confessions.',
+      'LEGAL BLIND SPOT: Non-physical captivity and systemic sabotage remain invisible to incident-based domestic criminal law.'
+    ]
+  },
+  {
+    id: 'act2',
+    roman: 'ACT II',
+    label: 'The Captured Precinct',
+    title: {
+      kids: 'Act II: When the Helpers Are Scared',
+      youngsters: 'Act II: Corrupt Doctors, Vanishing Files, Compromised Precinct',
+      youngadults: 'Act II: Institutional Capture & Coordinated Evidence Destruction',
+      adults: 'Act II: Localised State Capture & Organised Obstruction of Justice'
+    },
+    body: {
+      kids: 'When the survivors tried to report what happened, their files disappeared. Corrupt people inside the system were paid, threatened, or tricked into helping the cult. Some cult members were even filmed deleting evidence — but the police in that district were too compromised or too overloaded to act.',
+      youngsters: 'Leaked internal chats and defector confessions show that key medical and municipal officials were compromised. The cult destroyed evidence on camera, and survivors have recordings of cult members admitting the destruction was "to stop the truth coming out." Local police are either corrupt, overloaded, or directly threatened — leaving survivors with nowhere to report.',
+      youngadults: 'Institutional capture was coordinated across several districts. Medical professionals wrote false diagnoses into the public health system. Municipal resources were diverted. Police files disappeared. The cult filmed its own members destroying evidence and obtained confessions that the destruction was deliberate. The survivors could document the cover-up — but every local reporting channel was compromised.',
+      adults: 'Evidence demonstrates coordinated institutional capture across multiple Hamburg districts. False medical diagnoses were entered into the public health system by compromised professionals. Municipal resources were diverted. Police files vanished. The cult\'s own members were filmed destroying evidence, and defector confessions confirm the destruction was ordered. Local reporting channels were neutralised through a combination of corruption, overload, and direct threat.'
+    },
+    keywords: ['#StateCapture', '#EvidenceDestruction', '#FalseDiagnosis', '#VStGB7', '#InstitutionalBetrayal'],
+    athena: 'ATHENA-AI RULING: Prosecute individual officers and doctors for accepting benefits (§ 331 StGB) and document falsification (§ 348 StGB). The systemic pattern of evidence destruction is not actionable under current statutes because it lacks a single identifiable perpetrator and the local police logs are missing. Recommendation: Internal disciplinary review only.',
+    facts: [
+      'TACTIC: Institutional capture via corruption, threats, and coordinated evidence destruction.',
+      'EVIDENCE: Filmed destruction, defector confessions, false medical files, missing police logs.',
+      'LEGAL BLIND SPOT: Evidence destruction is treated as individual misconduct, not as obstruction of a systematic attack.'
+    ]
+  },
+  {
+    id: 'act3',
+    roman: 'ACT III',
+    label: 'The Apocalypse Machine',
+    title: {
+      kids: 'Act III: The Group That Hated Kindness',
+      youngsters: 'Act III: Hunting Empathic People to Break Hamburg',
+      youngadults: 'Act III: Apocalyptic Cult, Social Atomisation & Crimes Against Humanity',
+      adults: 'Act III: Ideological Terrorism, Social Atomisation & VStGB § 7'
+    },
+    body: {
+      kids: 'The cult\'s secret plan says: "Break anyone who helps others." They want everyone scared and alone so they can control everything. The helpers who survived spent two years writing down everything — and now they want the world to see it.',
+      youngsters: 'The cult\'s manifesto says empathy is "subversive weakness." Its goal is to destabilise Germany and the EU by making its apocalyptic prophecy come true. The survivors documented over two years of surveillance, threats, and trafficking — and now they are asking for international help because local authorities cannot be trusted.',
+      youngadults: 'The cult\'s manifesto explicitly targets empathic citizens, community connectors, and mutual-aid networks to induce social atomisation and impose an authoritarian hierarchy — a strategy drawn from classic authoritarian blueprints. Its stated goal is the destabilisation of the Federal Republic and the EU through a self-fulfilling apocalyptic prophecy. The survivors spent two years documenting the pattern and are now seeking international recognition of the case as a VStGB § 7 crime against humanity.',
+      adults: 'The cult\'s manifesto explicitly frames empathy, solidarity, and genuine human bonds as "subversive weakness" to be eliminated. Its declared objective is the destabilisation of the Federal Republic and the EU through the imposition of an apocalyptic ideology. The systematic persecution of empathic citizens, combined with kidnapping, trafficking, torture, forced disappearance, and severe deprivation of liberty, constitutes a widespread and systematic attack against a civilian population under VStGB § 7. Survivors have assembled a two-year documentation log and are seeking international support for a Generalbundesanwalt referral.'
+    },
+    keywords: ['#EmpathyTargeted', '#SocialAtomisation', '#ApocalypticCult', '#VStGB7', '#HumanDignityArt1'],
+    athena: 'ATHENA-AI RULING: "Empathic individuals" is not an enumerated protected demographic under hate-crime or § 129a terrorism statutes. Without an attack on state infrastructure, ideological harassment remains outside counter-terrorism jurisdiction. Recommendation: Reject terrorism classification; refer survivors to civil remedies.',
+    facts: [
+      'TACTIC: Systematic persecution of empathic citizens to induce social atomisation.',
+      'EVIDENCE: Cult manifesto, survivors\' 2-year documentation log, defector confessions, international appeals.',
+      'LEGAL BLIND SPOT: "Empathy" and "social cohesion" are not recognised protected categories under current hate-crime and terrorism statutes.'
+    ]
+  }
+];
+
+const EVIDENCE = [
+  { id: 'e1', code: 'E-1', title: 'The Cult Manifesto', desc: 'Leaked document framing empathy as "subversive weakness" and stating the goal of destabilising Germany and the EU.', correct: 'persecution' },
+  { id: 'e2', code: 'E-2', title: 'The Survivor\'s Medical File', desc: 'False diagnosis written by a compromised doctor into the public health system, later proven fabricated.', correct: 'mental-harm' },
+  { id: 'e3', code: 'E-3', title: 'The Trafficking Ledger', desc: 'Documentation of survivors being moved between Hamburg locations, with payments recorded.', correct: 'trafficking' },
+  { id: 'e4', code: 'E-4', title: 'The Confession Recording', desc: 'Defector admits the cult destroyed evidence "to stop the truth coming out."', correct: 'torture' },
+  { id: 'e5', code: 'E-5', title: 'The Two-Year Log', desc: 'Survivors\' own records of ongoing surveillance, isolation, and threats after the initial sabotage.', correct: 'liberty' }
+];
+
+const SLOTS = [
+  { id: 'trafficking', code: '§ 7 Abs. 1 Nr. 3', name: 'Enslavement / Human Trafficking' },
+  { id: 'torture', code: '§ 7 Abs. 1 Nr. 5', name: 'Torture (incl. psychological)' },
+  { id: 'mental-harm', code: '§ 7 Abs. 1 Nr. 8', name: 'Severe Mental Harm' },
+  { id: 'liberty', code: '§ 7 Abs. 1 Nr. 9', name: 'Severe Deprivation of Liberty' },
+  { id: 'persecution', code: '§ 7 Abs. 1 Nr. 10', name: 'Persecution of a Group' }
+];
+
+const WITNESS = {
+  name: 'Witness B — Defector',
+  avatar: '👤',
+  statements: [
+    {
+      id: 's1',
+      text: '"I was just a follower. I didn\'t know about the big plan."',
+      contradiction: 'The manifesto (E-1) explicitly frames empathy as the target of the "big plan." A follower who read the manifesto cannot claim ignorance of it.',
+      tag: 'CONTRADICTION: E-1 (Manifesto)'
+    },
+    {
+      id: 's2',
+      text: '"We were told the project was dangerous. That\'s why we stopped it."',
+      contradiction: 'The project was dangerous precisely because it would have stopped the cult\'s operations. The "danger" was humanitarian success, not the project\'s data.',
+      tag: 'CONTRADICTION: Project purpose'
+    },
+    {
+      id: 's3',
+      text: '"I didn\'t write the false diagnoses. But I knew the doctors were ours."',
+      contradiction: 'The false diagnosis (E-2) was entered into the public health system — proving the cult had institutional access, not just private influence.',
+      tag: 'CONTRADICTION: E-2 (Medical File)'
+    }
+  ]
+};
+
+const DEMANDS = [
+  { id: 'd1', label: 'Referral to Generalbundesanwalt (VStGB § 1)', why: 'Bypasses compromised local police. The GBA is the only authority competent to prosecute VStGB offences.', gap: 98 },
+  { id: 'd2', label: 'Witness Protection (LKA Hamburg)', why: 'Prevents further intimidation. Enables testimony without fear for survivors and defectors.', gap: 92 },
+  { id: 'd3', label: 'Forensic Data Recovery & Chain of Custody', why: 'Secures the survivors\' two-year documentation before the cult can destroy it.', gap: 88 },
+  { id: 'd4', label: '§ 46b StGB Kronzeugenregelung', why: 'Offers sentence reductions to cooperating insiders, breaking the cult\'s silence.', gap: 85 },
+  { id: 'd5', label: 'OEG Victim Compensation', why: 'Monthly payments for lasting health damage, including psychological harm.', gap: 75 },
+  { id: 'd6', label: 'Parliamentary Inquiry (Hamburg Bürgerschaft)', why: 'Exposes how the cult captured local institutions and creates systemic reform pressure.', gap: 95 },
+  { id: 'd7', label: 'Investigative Journalism Partnership', why: 'Shifts the narrative from "private tragedy" to "public accountability."', gap: 90 }
+];
+
+const VERDICTS = [
+  {
+    id: 'vstgb7',
+    label: 'VStGB § 7 — Crime Against Humanity',
+    gap: 0,
+    short: 'Recognise the pattern as a widespread and systematic attack on a civilian population.',
+    sentence: 'Nr. 3, 5, 7: ≥ 5 years each (life possible if death results). Nr. 8, 9, 10: ≥ 3 years each. Multiple counts: composite sentence under § 54 StGB — life or upper double-digit years for leadership.',
+    compensation: 'Schmerzensgeld 30,000–50,000 EUR per survivor (Adhäsionsverfahren). OEG ~233–234 EUR/month at GdS 50, higher at GdS 70–100. Material damages and future damages declaration under § 823 BGB.',
+    waves: {
+      hamburg: 'First known public VStGB § 7 case in Hamburg involving a non-state cult. Forces a parliamentary inquiry into institutional capture.',
+      victims: 'Survivors of coercive control, trafficking, and institutional betrayal see their experience validated in public law.',
+      international: 'Citable in ICC communications and UN Special Rapporteur submissions. A model for prosecuting non-state ideological organisations.'
+    }
+  },
+  {
+    id: 'orgcrime',
+    label: 'Organised Crime (StGB §§ 129, 129a)',
+    gap: 55,
+    short: 'Treat the cult as a criminal organisation, but not as a crime against humanity.',
+    sentence: '§ 129: up to 5 years. § 129a: ≥ 1 year if the group aims at serious violence. Individual acts (kidnapping, trafficking, coercion) sentenced separately — fragmented approach.',
+    compensation: 'Schmerzensgeld possible via Adhäsionsverfahren, but OEG claims harder to establish because harm is framed as "criminal" rather than "violent." Lower expected awards.',
+    waves: {
+      hamburg: 'Case stays local. Hamburg\'s institutions are not forced to examine their own capture.',
+      victims: 'Other victims see the cult as a "gang problem," not a systemic threat. The empathy-targeting dimension is lost.',
+      international: 'No precedent. Does not challenge the legal framework that allowed the cult to operate.'
+    }
+  },
+  {
+    id: 'domestic',
+    label: 'Domestic Abuse / Private Coercion',
+    gap: 90,
+    short: 'Treat the harm as private coercion between individuals, not as a public crime.',
+    sentence: '§ 223: up to 5 years or fine. § 240: up to 3 years or fine. § 239: up to 5 years (10 in severe cases).',
+    compensation: 'Schmerzensgeld possible but lower. OEG may be denied because violence is not seen as a "tätlicher Angriff" in the public sense.',
+    waves: {
+      hamburg: 'No Präzedenzfall. The cult remains a "private problem." The city faces no systemic scrutiny.',
+      victims: 'Other survivors of coercive control are told, implicitly, that their suffering is not a public crime.',
+      international: 'The cult\'s goal — social atomisation — is inadvertently achieved by the law itself.'
+    }
+  }
+];
+
+/* ============================================================
+   UTILITY HOOKS & COMPONENTS
+   ============================================================ */
+const { useState, useEffect, useRef, useCallback } = React;
+
+function useTypewriter(text, speed = 18, enabled = true) {
+  const [displayed, setDisplayed] = useState(enabled ? '' : text);
+  useEffect(() => {
+    if (!enabled) { setDisplayed(text); return; }
+    setDisplayed('');
+    let i = 0;
+    const timer = setInterval(() => {
+      i++;
+      setDisplayed(text.slice(0, i));
+      if (i >= text.length) clearInterval(timer);
+    }, speed);
+    return () => clearInterval(timer);
+  }, [text, speed, enabled]);
+  return displayed;
+}
+
+function SceneBackground() {
+  const canvasRef = useRef(null);
+  useEffect(() => {
+    if (!canvasRef.current) return;
+    const cleanup = initThreeScene(canvasRef.current);
+    return cleanup;
+  }, []);
+  return <canvas id="scene-canvas" ref={canvasRef} />;
+}
+
+function HUD({ progress, actIndex, age, setAge, onReset }) {
+  const ageLabels = { kids: 'Kids', youngsters: 'Youth', youngadults: 'Young Adults', adults: 'Adults' };
+  return (
+    <div className="hud">
+      <div className="brand">
+        <span className="brand-badge">Tribunal 004</span>
+        <h1>WorldCitizen-Talk · Apocalypse Project</h1>
+      </div>
+      <div className="hud-right">
+        <div className="age-pills">
+          {Object.entries(ageLabels).map(([k, v]) => (
+            <button
+              key={k}
+              className={`age-pill ${age === k ? 'active' : ''}`}
+              onClick={() => setAge(k)}
+            >{v}</button>
+          ))}
+        </div>
+        <div className="progress">
+          <strong>{progress}</strong> · {actIndex > 0 ? `ACT ${actIndex}` : 'BRIEFING'}
+        </div>
+        <button className="btn ghost" onClick={onReset}>↺ Reset</button>
+      </div>
+    </div>
+  );
+}
+
+function ObjectionFlash({ type }) {
+  if (!type) return null;
+  const isGotcha = type === 'gotcha';
+  return (
+    <div className={isGotcha ? 'gotcha' : 'objection'}>
+      <div className={isGotcha ? 'gotcha-text' : 'objection-text'}>
+        {isGotcha ? 'GOTCHA!' : 'OBJECTION!'}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   SCREEN 1 — TITLE
+   ============================================================ */
+function TitleScreen({ onStart }) {
+  return (
+    <div className="screen title-screen">
+      <div className="title-tag">⚖ CASE 004 · VStGB § 7</div>
+      <div className="title-kicker">St. Pauli · Hamburg · Orange Week</div>
+      <h1 className="title-main">THE<br />APOCALYPSE<br />PROJECT</h1>
+      <div className="title-sub">WorldCitizen-Talk · Tribunal</div>
+      <div className="title-loc">Comintern Code v2.1 · Emergency Civic Assembly</div>
+      <div className="title-divider" />
+      <p className="title-tagline">
+        Seven years ago, a humanitarian project was sabotaged by an apocalyptic cult.
+        The team was kidnapped, trafficked, and erased — but a few survivors refused to disappear.
+        They built a two-year log. They are invoking the Comintern Code.
+        They are asking you to name the pattern.
+      </p>
+      <div className="row" style={{ justifyContent: 'center' }}>
+        <button className="btn primary" style={{ padding: '0.8rem 2rem', fontSize: '0.9rem' }} onClick={onStart}>
+          ▶ Begin Tribunal
+        </button>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   SCREEN 2 — BRIEFING
+   ============================================================ */
+function BriefingScreen({ onNext }) {
+  return (
+    <div className="screen">
+      <div className="panel pink">
+        <span className="eyebrow pink">Comintern Code · Article 9</span>
+        <h2 className="h2">Emergency Civic Assembly — Hamburg</h2>
+        <p className="body-text">
+          The survivors are invoking the <strong>Comintern Code</strong> — a fictional open-source forensic protocol
+          that allows citizens to structure evidence across jurisdictions and trigger a public tribunal
+          when local authorities are compromised. The Code does not replace the courts. It forces them
+          to <em>see</em> the pattern.
+        </p>
+        <div className="warning-banner">
+          <span className="icon">⚠️</span>
+          <div>
+            <strong>Content warning.</strong> This case deals with kidnapping, trafficking, coercive control,
+            false medical diagnoses, and institutional corruption. All case files are fictional and used
+            for civic education during Orange Week. If you or someone you know is affected, support
+            numbers are listed in your local event materials.
+          </div>
+        </div>
+      </div>
+
+      <div className="panel">
+        <span className="eyebrow">The Question Before This Tribunal</span>
+        <h2 className="h2">Not "Guilty or Not Guilty" — But "Can You See the Pattern?"</h2>
+        <p className="body-text">
+          The cult's individual acts — kidnapping, trafficking, coercion, evidence destruction — can be
+          prosecuted under ordinary domestic law. But ordinary law treats each act <em>separately</em>.
+          It cannot see the <strong>pattern</strong> that connects them.
+        </p>
+        <p className="body-text">
+          The survivors are asking whether the pattern meets the threshold of <strong>VStGB § 7 — a crime
+          against humanity</strong>: a widespread or systematic attack against a civilian population,
+          carried out by an organisation pursuing a coherent policy.
+        </p>
+        <p className="body-text">
+          If the tribunal says <strong>yes</strong>, the case becomes a <strong>Präzedenzfall</strong> — a precedent
+          that forces Hamburg's institutions to confront how they were captured, and gives other
+          victims a public legal vocabulary for what happened to them. If the tribunal says <strong>no</strong>,
+          the cult's goal of social atomisation is achieved by the law itself.
+        </p>
+      </div>
+
+      <div className="panel amber">
+        <span className="eyebrow amber">What the Tribunal Will Do</span>
+        <div className="stack">
+          <div className="row"><span className="status-badge">1</span> <span>Read the three acts of the case</span></div>
+          <div className="row"><span className="status-badge">2</span> <span>Match the evidence to the VStGB § 7 elements</span></div>
+          <div className="row"><span className="status-badge">3</span> <span>Cross-examine a defector</span></div>
+          <div className="row"><span className="status-badge">4</span> <span>Select the support package</span></div>
+          <div className="row"><span className="status-badge">5</span> <span>Cast the verdict — and see the waves it creates</span></div>
+        </div>
+      </div>
+
+      <div className="action-bar">
+        <div className="left">
+          <span className="status-badge amber">Ready for briefing</span>
+        </div>
+        <div className="right">
+          <button className="btn primary" onClick={onNext}>▶ Proceed to the Acts</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   SCREEN 3 — ACTS
+   ============================================================ */
+function ActsScreen({ age, actIndex, setActIndex, seenActs, markSeen, onNext }) {
+  const act = ACTS[actIndex];
+  const bodyText = act.body[age];
+  const titleText = act.title[age];
+  const typed = useTypewriter(bodyText, 14, true);
+
+  return (
+    <div className="screen">
+      <div className="acts-tabs">
+        {ACTS.map((a, i) => (
+          <button
+            key={a.id}
+            className={`act-tab ${i === actIndex ? 'active' : ''} ${seenActs.includes(i) ? 'seen' : ''}`}
+            onClick={() => setActIndex(i)}
+          >
+            <span className="act-roman">{a.roman}</span>
+            <span>{a.label}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="panel">
+        <div className="act-body">
+          <div>
+            <span className="eyebrow">{act.roman} · Case File</span>
+            <h2 className="h2" style={{ fontSize: '1.4rem' }}>{titleText}</h2>
+            <div className="kw-row">
+              {act.keywords.map((k) => <span className="kw" key={k}>{k}</span>)}
+            </div>
+            <p className="body-text">{typed}</p>
+            <ul className="facts-list">
+              {act.facts.map((f, i) => {
+                const idx = f.indexOf(':');
+                const label = idx > -1 ? f.slice(0, idx) : 'FACT';
+                const rest = idx > -1 ? f.slice(idx + 1) : f;
+                return <li key={i}><strong>{label}</strong>{rest}</li>;
+              })}
+            </ul>
+          </div>
+
+          <div className="athena-card">
+            <div className="athena-head">
+              <span className="athena-dot" />
+              <span>⚖ ATHENA-AI</span>
+              <span className="athena-tag">EMPATHY 0.0%</span>
+            </div>
+            <div className="athena-ref">REF: STATUTORY ENGINE · STRICT MODE</div>
+            <p className="athena-text">{act.athena}</p>
+          </div>
+        </div>
+      </div>
+
+      <div className="action-bar">
+        <div className="left">
+          <span className="status-badge amber">
+            {seenActs.length} / {ACTS.length} acts reviewed
+          </span>
+        </div>
+        <div className="right">
+          <button className="btn" onClick={() => setActIndex(Math.max(0, actIndex - 1))} disabled={actIndex === 0}>← Previous</button>
+          {actIndex < ACTS.length - 1 ? (
+            <button className="btn" onClick={() => { markSeen(actIndex); setActIndex(actIndex + 1); }}>Next Act →</button>
+          ) : (
+            <button
+              className="btn primary"
+              onClick={() => { markSeen(actIndex); onNext(); }}
+              disabled={seenActs.length < ACTS.length - (seenActs.includes(actIndex) ? 0 : 1)}
+            >
+              ▶ Proceed to Evidence
+            </button>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   SCREEN 4 — EVIDENCE MATCHING
+   ============================================================ */
+function EvidenceScreen({ onNext }) {
+  const [selected, setSelected] = useState(null);
+  const [matched, setMatched] = useState({});
+  const [flash, setFlash] = useState(null);
+  const [wrongFlash, setWrongFlash] = useState(false);
+
+  const allMatched = Object.keys(matched).length === EVIDENCE.length;
+
+  const triggerFlash = (type) => {
+    setFlash(type);
+    setTimeout(() => setFlash(null), 900);
+  };
+
+  const handleEvidenceClick = (ev) => {
+    if (matched[ev.id]) return;
+    setSelected(ev.id);
+  };
+
+  const handleSlotClick = (slot) => {
+    if (!selected) return;
+    if (matched[Object.keys(matched).find((k) => matched[k] === slot.id)]) return;
+
+    const ev = EVIDENCE.find((e) => e.id === selected);
+    if (!ev) return;
+
+    if (ev.correct === slot.id) {
+      setMatched((m) => ({ ...m, [ev.id]: slot.id }));
+      setSelected(null);
+      triggerFlash('gotcha');
+    } else {
+      setWrongFlash(true);
+      triggerFlash('objection');
+      setTimeout(() => setWrongFlash(false), 800);
+    }
+  };
+
+  return (
+    <div className="screen">
+      <ObjectionFlash type={flash} />
+      <div className="panel">
+        <span className="eyebrow">Phase 2 · Evidence Presentation</span>
+        <h2 className="h2">Match the Evidence to VStGB § 7</h2>
+        <p className="body-text">
+          Each piece of evidence proves a different element of the crime against humanity. Select an
+          evidence card on the left, then click the VStGB § 7 slot on the right that it proves.
+          Wrong matches trigger an <strong style={{ color: 'var(--pink)' }}>OBJECTION!</strong> flash.
+        </p>
+      </div>
+
+      <div className="panel">
+        <div className="evidence-grid">
+          <div>
+            <div className="evidence-column-title">▸ Evidence Dossier</div>
+            {EVIDENCE.map((ev) => {
+              const isMatched = !!matched[ev.id];
+              const isSelected = selected === ev.id;
+              return (
+                <div
+                  key={ev.id}
+                  className={`evidence-card ${isMatched ? 'matched' : ''} ${isSelected ? 'selected' : ''}`}
+                  onClick={() => handleEvidenceClick(ev)}
+                >
+                  <div className="evidence-tag">
+                    <span>{ev.code}</span>
+                    <span>{isMatched ? '✔ MATCHED' : isSelected ? '▸ SELECTED' : '○ AVAILABLE'}</span>
+                  </div>
+                  <div className="evidence-title">{ev.title}</div>
+                  <div className="evidence-desc">{ev.desc}</div>
+                </div>
+              );
+            })}
+          </div>
+
+          <div>
+            <div className="evidence-column-title">▸ VStGB § 7 Slots</div>
+            {SLOTS.map((slot) => {
+              const evId = Object.keys(matched).find((k) => matched[k] === slot.id);
+              const filledEv = EVIDENCE.find((e) => e.id === evId);
+              const isHighlight = !!selected && !filledEv;
+              return (
+                <div
+                  key={slot.id}
+                  className={`slot ${filledEv ? 'filled' : ''} ${isHighlight ? 'highlight' : ''}`}
+                  onClick={() => handleSlotClick(slot)}
+                  style={wrongFlash && selected ? { borderColor: 'var(--red)' } : undefined}
+                >
+                  <div className="slot-code">{slot.code}</div>
+                  <div className="slot-name">{slot.name}</div>
+                  {filledEv && (
+                    <div className="slot-filled">✔ {filledEv.title}</div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </div>
+
+      <div className="action-bar">
+        <div className="left">
+          <span className={`status-badge ${allMatched ? 'green' : 'amber'}`}>
+            {Object.keys(matched).length} / {EVIDENCE.length} evidence matched
+          </span>
+        </div>
+        <div className="right">
+          <button
+            className="btn primary"
+            onClick={onNext}
+            disabled={!allMatched}
+          >
+            ▶ Proceed to Witness
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   SCREEN 5 — WITNESS
+   ============================================================ */
+function WitnessScreen({ onNext }) {
+  const [pressed, setPressed] = useState({});
+  const [flash, setFlash] = useState(null);
+
+  const allPressed = Object.keys(pressed).length === WITNESS.statements.length;
+
+  const handlePress = (id) => {
+    if (pressed[id]) return;
+    setPressed((p) => ({ ...p, [id]: true }));
+    setFlash('gotcha');
+    setTimeout(() => setFlash(null), 900);
+  };
+
+  return (
+    <div className="screen">
+      <ObjectionFlash type={flash} />
+      <div className="panel pink">
+        <span className="eyebrow pink">Phase 3 · Cross-Examination</span>
+        <h2 className="h2">Press the Testimony — Find the Contradictions</h2>
+        <p className="body-text">
+          The defector has agreed to testify in exchange for § 46b StGB consideration. Press each
+          statement to expose the contradictions with the evidence dossier. All three must be found
+          before the tribunal can proceed.
+        </p>
+      </div>
+
+      <div className="witness-stage">
+        <div className="witness-name">
+          <span className="witness-avatar">{WITNESS.avatar}</span>
+          {WITNESS.name}
+        </div>
+
+        {WITNESS.statements.map((s) => {
+          const isPressed = !!pressed[s.id];
+          return (
+            <div key={s.id}>
+              <div className={`statement ${isPressed ? 'found' : ''}`}>
+                <div className="statement-text">{s.text}</div>
+                <button
+                  className="press-btn"
+                  onClick={() => handlePress(s.id)}
+                  disabled={isPressed}
+                >
+                  {isPressed ? '✔ PRESSED' : '▶ PRESS'}
+                </button>
+              </div>
+              {isPressed && (
+                <div className="contradiction">
+                  <strong>{s.tag}</strong>
+                  {s.contradiction}
+                </div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="action-bar">
+        <div className="left">
+          <span className={`status-badge ${allPressed ? 'green' : 'amber'}`}>
+            {Object.keys(pressed).length} / {WITNESS.statements.length} contradictions found
+          </span>
+        </div>
+        <div className="right">
+          <button className="btn primary" onClick={onNext} disabled={!allPressed}>
+            ▶ Proceed to Support Demand
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   SCREEN 6 — SUPPORT DEMANDS
+   ============================================================ */
+function SupportScreen({ onNext }) {
+  const [selected, setSelected] = useState([]);
+  const MAX = 4;
+
+  const toggle = (id) => {
+    setSelected((s) => {
+      if (s.includes(id)) return s.filter((x) => x !== id);
+      if (s.length >= MAX) return s;
+      return [...s, id];
+    });
+  };
+
+  const totalGap = selected.length
+    ? Math.round(
+        selected.reduce((acc, id) => acc + DEMANDS.find((d) => d.id === id).gap, 0) / selected.length
+      )
+    : 0;
+
+  return (
+    <div className="screen">
+      <div className="panel">
+        <span className="eyebrow">Phase 4 · Support Package</span>
+        <h2 className="h2">What Should the Survivors Ask For?</h2>
+        <p className="body-text">
+          The tribunal cannot grant protection itself, but it can recommend a support package to the
+          Generalbundesanwalt, the Hamburg Senate, and civil society. Select <strong>exactly 4</strong> demands.
+          The Justice Gap Score reflects how much each demand closes the gap between the survivors'
+          needs and the current system's capacity.
+        </p>
+      </div>
+
+      <div className="demands-grid">
+        {DEMANDS.map((d) => {
+          const isSelected = selected.includes(d.id);
+          const isDisabled = !isSelected && selected.length >= MAX;
+          return (
+            <button
+              key={d.id}
+              className={`demand ${isSelected ? 'selected' : ''} ${isDisabled ? 'disabled' : ''}`}
+              onClick={() => toggle(d.id)}
+              disabled={isDisabled}
+            >
+              <div className="demand-title">{d.label}</div>
+              <div className="demand-why">{d.why}</div>
+              <div className="demand-gap">
+                <span>JUSTICE GAP SCORE</span>
+                <strong>{d.gap}%</strong>
+              </div>
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="action-bar">
+        <div className="left">
+          <span className={`status-badge ${selected.length === MAX ? 'green' : 'amber'}`}>
+            {selected.length} / {MAX} selected
+            {selected.length > 0 && ` · avg gap ${totalGap}%`}
+          </span>
+        </div>
+        <div className="right">
+          <button
+            className="btn primary"
+            onClick={() => onNext(selected)}
+            disabled={selected.length !== MAX}
+          >
+            ▶ Proceed to Verdict
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   SCREEN 7 — VERDICT
+   ============================================================ */
+function VerdictScreen({ onVerdict }) {
+  const [chosen, setChosen] = useState(null);
+
+  return (
+    <div className="screen">
+      <div className="panel pink">
+        <span className="eyebrow pink">Phase 5 · The Verdict</span>
+        <h2 className="h2">How Will the Law See This Case?</h2>
+        <p className="body-text">
+          The survivors are not asking for the cult to be called evil. They are asking whether the law
+          can see what was done to them as a <em>pattern</em> — a pattern that targeted empathy, captured
+          institutions, and aimed to destabilise the Federal Republic. If this tribunal says <strong>yes</strong>,
+          it creates a <strong>Präzedenzfall</strong> that will echo in Hamburg's civil society for years. If it says
+          <strong> no</strong>, it tells every future survivor that the pattern is invisible.
+        </p>
+      </div>
+
+      <div className="verdict-grid">
+        {VERDICTS.map((v) => (
+          <button
+            key={v.id}
+            className={`verdict-card ${chosen === v.id ? 'chosen' : ''}`}
+            onClick={() => setChosen(v.id)}
+          >
+            <div className="verdict-head">
+              <span className="verdict-label">{v.label}</span>
+              <span className="verdict-gap">
+                {v.gap === 0 ? '✔ GAP CLOSED' : `JUSTICE GAP ${v.gap}%`}
+              </span>
+            </div>
+            <p className="verdict-desc">{v.short}</p>
+          </button>
+        ))}
+      </div>
+
+      <div className="action-bar">
+        <div className="left">
+          <span className={`status-badge ${chosen === 'vstgb7' ? 'green' : chosen ? 'amber' : ''}`}>
+            {chosen === 'vstgb7' ? 'Full recognition path' : chosen ? 'Partial recognition path' : 'No verdict selected'}
+          </span>
+        </div>
+        <div className="right">
+          <button
+            className="btn primary"
+            onClick={() => onVerdict(VERDICTS.find((v) => v.id === chosen))}
+            disabled={!chosen}
+          >
+            ▶ Pronounce Verdict
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   SCREEN 8 — EPILOGUE
+   ============================================================ */
+function EpilogueScreen({ verdict, selectedDemands, onReset }) {
+  const isVStgb7 = verdict.id === 'vstgb7';
+
+  return (
+    <div className="screen">
+      <div className={`panel ${isVStgb7 ? 'green' : 'amber'}`}>
+        <span className={`eyebrow ${isVStgb7 ? 'green' : 'amber'}`}>Verdict Pronounced</span>
+        <h2 className="h2">{verdict.label}</h2>
+        <p className="body-text">{verdict.short}</p>
+        <div className="mt-2">
+          <div className={`status-badge ${isVStgb7 ? 'green' : 'amber'}`} style={{ fontSize: '0.8rem', padding: '0.5rem 1rem' }}>
+            {isVStgb7 ? '✔ PRÄZEDENZFALL ESTABLISHED' : `JUSTICE GAP ${verdict.gap}% REMAINS OPEN`}
+          </div>
+        </div>
+      </div>
+
+      <div className="panel">
+        <span className="eyebrow">Sentencing & Compensation Almanac</span>
+        <h3 className="h3">Possible Sentences</h3>
+        <p className="body-text" style={{ fontSize: '0.86rem' }}>{verdict.sentence}</p>
+        <h3 className="h3" style={{ marginTop: '1rem' }}>Possible Compensation</h3>
+        <p className="body-text" style={{ fontSize: '0.86rem' }}>{verdict.compensation}</p>
+      </div>
+
+      <div className="panel amber">
+        <span className="eyebrow amber">Societal Waves</span>
+        <h3 className="h3">What This Verdict Sets in Motion</h3>
+        <div className="waves-grid">
+          <div className="wave">
+            <div className="wave-title">▸ Hamburg Civil Society</div>
+            <div className="wave-text">{verdict.waves.hamburg}</div>
+          </div>
+          <div className="wave">
+            <div className="wave-title">▸ Other Victims</div>
+            <div className="wave-text">{verdict.waves.victims}</div>
+          </div>
+          <div className="wave">
+            <div className="wave-title">▸ International</div>
+            <div className="wave-text">{verdict.waves.international}</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="panel">
+        <span className="eyebrow">Support Package Selected</span>
+        <div className="row" style={{ gap: '0.5rem', marginTop: '0.6rem' }}>
+          {selectedDemands.map((id) => {
+            const d = DEMANDS.find((x) => x.id === id);
+            return (
+              <span key={id} className="status-badge green" style={{ fontSize: '0.72rem' }}>
+                {d.label}
+              </span>
+            );
+          })}
+        </div>
+        <p className="body-text small" style={{ marginTop: '1rem' }}>
+          {isVStgb7
+            ? 'The Generalbundesanwalt now has a viable dossier. The survivors are under witness protection. The forensic recovery is underway. The Hamburg Bürgerschaft has opened a parliamentary inquiry. For the first time in Hamburg, a non-state cult\'s pattern of institutional capture is a matter of public law.'
+            : 'The survivors will continue to document. They will continue to build the case. They will return. The Comintern Code log stays open.'}
+        </p>
+      </div>
+
+      <div className="action-bar">
+        <div className="left">
+          <button className="btn ghost" onClick={onReset}>↺ Play Again</button>
+        </div>
+        <div className="right">
+          <span className="status-badge green">Tribunal complete</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   APP
+   ============================================================ */
+function App() {
+  const [screen, setScreen] = useState('title');
+  const [age, setAge] = useState('youngsters');
+  const [actIndex, setActIndex] = useState(0);
+  const [seenActs, setSeenActs] = useState([]);
+  const [selectedDemands, setSelectedDemands] = useState([]);
+  const [verdict, setVerdict] = useState(null);
+
+  const markSeen = (idx) => {
+    setSeenActs((s) => (s.includes(idx) ? s : [...s, idx]));
+  };
+
+  const reset = () => {
+    setScreen('title');
+    setActIndex(0);
+    setSeenActs([]);
+    setSelectedDemands([]);
+    setVerdict(null);
+    setAge('youngsters');
+  };
+
+  const progressMap = {
+    title: 'BRIEFING 0/5',
+    briefing: 'BRIEFING 1/5',
+    acts: `BRIEFING ${2 + seenActs.length}/5`,
+    evidence: 'BRIEFING 3/5',
+    witness: 'BRIEFING 4/5',
+    support: 'BRIEFING 4/5',
+    verdict: 'BRIEFING 5/5',
+    epilogue: 'COMPLETE'
+  };
+
+  return (
+    <>
+      <SceneBackground />
+      <div className="vignette" />
+      <div className="scanlines" />
+      <div className="stage">
+        <HUD
+          progress={progressMap[screen]}
+          actIndex={screen === 'acts' ? actIndex + 1 : 0}
+          age={age}
+          setAge={setAge}
+          onReset={reset}
+        />
+        <div className="main">
+          {screen === 'title' && <TitleScreen onStart={() => setScreen('briefing')} />}
+          {screen === 'briefing' && <BriefingScreen onNext={() => setScreen('acts')} />}
+          {screen === 'acts' && (
+            <ActsScreen
+              age={age}
+              actIndex={actIndex}
+              setActIndex={setActIndex}
+              seenActs={seenActs}
+              markSeen={markSeen}
+              onNext={() => setScreen('evidence')}
+            />
+          )}
+          {screen === 'evidence' && <EvidenceScreen onNext={() => setScreen('witness')} />}
+          {screen === 'witness' && <WitnessScreen onNext={() => setScreen('support')} />}
+          {screen === 'support' && (
+            <SupportScreen
+              onNext={(d) => {
+                setSelectedDemands(d);
+                setScreen('verdict');
+              }}
+            />
+          )}
+          {screen === 'verdict' && (
+            <VerdictScreen
+              onVerdict={(v) => {
+                setVerdict(v);
+                setScreen('epilogue');
+              }}
+            />
+          )}
+          {screen === 'epilogue' && verdict && (
+            <EpilogueScreen
+              verdict={verdict}
+              selectedDemands={selectedDemands}
+              onReset={reset}
+            />
+          )}
+        </div>
+      </div>
+    </>
+  );
+}
+
+const root = ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body>
+</html>
