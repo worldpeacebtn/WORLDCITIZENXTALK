@@ -1,0 +1,1742 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="WORLDCITIZEN-TALK — Citizen Tribunal & ATHENA-AI. An Orange Week Kiez Lab prototype for civic education on coercive control, institutional capture and empathy persecution." />
+<meta name="color-scheme" content="dark light" />
+<title>WORLDCITIZEN-TALK // Citizen Tribunal &amp; ATHENA-AI</title>
+<style>
+  /* ============================================================
+     TOKENS
+     ============================================================ */
+  :root {
+    --bg-dark: #07060d;
+    --bg-panel: rgba(18, 15, 34, 0.78);
+    --bg-panel-solid: #110f24;
+    --neon-pink: #ff2a85;
+    --neon-cyan: #00f0ff;
+    --neon-amber: #ff9e00;
+    --neon-green: #00ff9d;
+    --text-main: #f3f4f8;
+    --text-muted: #a4a8c2;
+    --border-glow: rgba(0, 240, 255, 0.35);
+    --grid-color: rgba(255, 42, 133, 0.22);
+    --font-display: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    --font-mono: 'Courier New', Courier, monospace;
+    --radius: 14px;
+    --radius-sm: 8px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+    --header-bg: rgba(10, 9, 20, 0.85);
+  }
+
+  /* INSTITUTIONAL / OFFICIAL SYNTAX OVERRIDE */
+  body.official-mode {
+    --bg-dark: #f4f6f9;
+    --bg-panel: #ffffff;
+    --bg-panel-solid: #ffffff;
+    --neon-pink: #b91c1c;
+    --neon-cyan: #0f4c81;
+    --neon-amber: #b45309;
+    --neon-green: #15803d;
+    --text-main: #111827;
+    --text-muted: #4b5563;
+    --border-glow: #cbd5e1;
+    --grid-color: transparent;
+    --shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+    --header-bg: #ffffff;
+  }
+
+  /* ============================================================
+     RESET / BASE
+     ============================================================ */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+
+  body {
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    font-family: var(--font-display);
+    min-height: 100vh;
+    overflow-x: hidden;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    transition: background-color 0.35s var(--ease), color 0.35s var(--ease);
+  }
+
+  ::selection { background: var(--neon-pink); color: #fff; }
+
+  :focus-visible {
+    outline: 2px solid var(--neon-cyan);
+    outline-offset: 3px;
+    border-radius: 6px;
+  }
+  body.official-mode :focus-visible { outline-color: #0f4c81; }
+
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+  }
+
+  .muted { color: var(--text-muted); }
+  .small { font-size: 0.78rem; line-height: 1.55; }
+
+  /* ============================================================
+     3D PERSPECTIVE NEON GRID (KIEZ / ST. PAULI VIBE)
+     ============================================================ */
+  .cyber-grid-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 12%, #1d1136 0%, #07060d 72%);
+  }
+  body.official-mode .cyber-grid-wrap { display: none; }
+
+  .cyber-grid {
+    position: absolute;
+    bottom: -32%;
+    left: -50%;
+    width: 200%;
+    height: 110%;
+    background-image:
+      linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+    background-size: 55px 55px;
+    transform: perspective(480px) rotateX(62deg);
+    animation: gridMove 14s linear infinite;
+    will-change: transform;
+  }
+
+  .cyber-glow {
+    position: absolute;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 60% 40% at 50% 0%, rgba(255, 42, 133, 0.18), transparent 70%),
+      radial-gradient(ellipse 50% 35% at 85% 90%, rgba(0, 240, 255, 0.12), transparent 70%);
+  }
+
+  @keyframes gridMove {
+    0%   { transform: perspective(480px) rotateX(62deg) translateY(0); }
+    100% { transform: perspective(480px) rotateX(62deg) translateY(55px); }
+  }
+
+  /* ============================================================
+     HEADER / HUD
+     ============================================================ */
+  header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background: var(--header-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-glow);
+    padding: 0.7rem 1.25rem 0.55rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+    transition: background 0.35s var(--ease), border-color 0.35s var(--ease);
+  }
+  body.official-mode header {
+    border-bottom: 2px solid #0f4c81;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  }
+
+  .header-main {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem 1rem;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .brand { display: flex; align-items: center; gap: 0.7rem; min-width: 0; }
+
+  .brand-badge {
+    background: var(--neon-amber);
+    color: #000;
+    font-weight: 900;
+    font-size: 0.66rem;
+    padding: 0.28rem 0.5rem;
+    border-radius: 4px;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  body.official-mode .brand-badge { background: #ea580c; color: #fff; }
+
+  .brand h1 {
+    font-size: clamp(0.95rem, 2.4vw, 1.15rem);
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    font-weight: 800;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-shadow: 0 0 14px rgba(0, 240, 255, 0.45);
+  }
+  body.official-mode .brand h1 { text-shadow: none; color: #0f172a; }
+
+  .controls-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    align-items: center;
+  }
+
+  .pill-btn {
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid var(--border-glow);
+    color: var(--text-main);
+    padding: 0.38rem 0.72rem;
+    border-radius: 999px;
+    font-size: 0.76rem;
+    font-weight: 600;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.2s var(--ease), border-color 0.2s var(--ease), color 0.2s var(--ease), transform 0.15s var(--ease);
+    white-space: nowrap;
+  }
+  body.official-mode .pill-btn { background: #f1f5f9; border-color: #cbd5e1; color: #1e293b; }
+  .pill-btn:hover { border-color: var(--neon-cyan); transform: translateY(-1px); }
+  .pill-btn:active { transform: translateY(0); }
+  .pill-btn.active {
+    background: var(--neon-cyan);
+    color: #05050a;
+    border-color: var(--neon-cyan);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.5);
+  }
+  body.official-mode .pill-btn.active {
+    background: #0f4c81;
+    color: #fff;
+    border-color: #0f4c81;
+    box-shadow: none;
+  }
+
+  .mode-toggle {
+    background: linear-gradient(135deg, var(--neon-pink), #7928ca);
+    color: #fff;
+    border: none;
+    padding: 0.45rem 0.95rem;
+    border-radius: 6px;
+    font-weight: 700;
+    font-size: 0.76rem;
+    font-family: inherit;
+    cursor: pointer;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    white-space: nowrap;
+    box-shadow: 0 0 16px rgba(255, 42, 133, 0.45);
+    transition: transform 0.15s var(--ease), box-shadow 0.2s var(--ease), background 0.3s var(--ease);
+  }
+  .mode-toggle:hover { transform: translateY(-1px); box-shadow: 0 0 24px rgba(255, 42, 133, 0.65); }
+  body.official-mode .mode-toggle { background: #111827; box-shadow: none; }
+
+  .hud-strip {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--neon-cyan);
+    opacity: 0.9;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  body.official-mode .hud-strip { color: #0f4c81; }
+
+  .hud-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--neon-green);
+    box-shadow: 0 0 8px var(--neon-green);
+    flex-shrink: 0;
+    animation: pulseDot 2s ease-in-out infinite;
+  }
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50%      { opacity: 0.35; transform: scale(0.8); }
+  }
+
+  /* ============================================================
+     LAYOUT
+     ============================================================ */
+  main {
+    max-width: 1320px;
+    margin: 1.35rem auto;
+    padding: 0 1.15rem 3rem;
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 1.35rem;
+    align-items: start;
+  }
+  .col-left, .col-right { display: flex; flex-direction: column; gap: 1.15rem; min-width: 0; }
+
+  @media (max-width: 980px) {
+    main { grid-template-columns: minmax(0, 1fr); }
+  }
+
+  /* ============================================================
+     GLASS CARDS
+     ============================================================ */
+  .glass-card {
+    position: relative;
+    background: var(--bg-panel);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--border-glow);
+    border-radius: var(--radius);
+    padding: 1.2rem;
+    box-shadow: var(--shadow);
+    animation: cardIn 0.45s var(--ease) both;
+    transition: background 0.35s var(--ease), border-color 0.35s var(--ease), box-shadow 0.35s var(--ease);
+  }
+  body.official-mode .glass-card { border-radius: 10px; }
+
+  .glass-card::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    padding: 1px;
+    background: linear-gradient(140deg, rgba(0, 240, 255, 0.4), transparent 38%, transparent 62%, rgba(255, 42, 133, 0.35));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    mask-composite: exclude;
+    pointer-events: none;
+    opacity: 0.75;
+  }
+  body.official-mode .glass-card::before { display: none; }
+
+  @keyframes cardIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-tag {
+    display: block;
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.13em;
+    color: var(--neon-cyan);
+    margin-bottom: 0.5rem;
+    font-weight: 700;
+  }
+
+  .card-heading {
+    font-size: 1.02rem;
+    font-weight: 800;
+    letter-spacing: 0.01em;
+    margin-bottom: 0.3rem;
+  }
+
+  /* ============================================================
+     CASE STEPPER
+     ============================================================ */
+  .case-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+    margin-bottom: 1rem;
+  }
+
+  .case-tab {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.4rem;
+    padding: 0.55rem 0.65rem;
+    background: rgba(255, 255, 255, 0.04);
+    border: 1px solid var(--border-glow);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-weight: 700;
+    font-size: 0.75rem;
+    font-family: inherit;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s var(--ease);
+  }
+  body.official-mode .case-tab { background: #f8fafc; }
+  .case-tab:hover { border-color: var(--neon-cyan); color: var(--text-main); }
+  .case-tab.active {
+    border-color: var(--neon-pink);
+    color: var(--text-main);
+    background: rgba(255, 42, 133, 0.15);
+    box-shadow: 0 0 14px rgba(255, 42, 133, 0.25);
+  }
+  body.official-mode .case-tab.active {
+    background: #fee2e2;
+    border-color: #b91c1c;
+    color: #7f1d1d;
+    box-shadow: none;
+  }
+
+  .tab-state { font-family: var(--font-mono); font-size: 0.72rem; opacity: 0.75; }
+  .case-tab.voted .tab-state { color: var(--neon-green); opacity: 1; }
+  body.official-mode .case-tab.voted .tab-state { color: #15803d; }
+
+  /* ============================================================
+     CASE CONTENT
+     ============================================================ */
+  h2.case-title {
+    font-size: clamp(1.1rem, 2.6vw, 1.35rem);
+    margin-bottom: 0.65rem;
+    line-height: 1.3;
+    font-weight: 800;
+  }
+
+  .narrative-box {
+    font-size: 0.94rem;
+    line-height: 1.65;
+    margin-bottom: 0.9rem;
+    color: var(--text-main);
+    max-width: 72ch;
+  }
+
+  .facts-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .facts-list li {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.55rem 0.7rem;
+    background: rgba(255, 255, 255, 0.035);
+    border-left: 3px solid var(--neon-cyan);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    font-size: 0.86rem;
+  }
+  body.official-mode .facts-list li { background: #f8fafc; border-left-color: #0f4c81; }
+  .facts-list strong {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    letter-spacing: 0.1em;
+    color: var(--neon-cyan);
+    text-transform: uppercase;
+  }
+  body.official-mode .facts-list strong { color: #0f4c81; }
+
+  .keyword-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.4rem;
+    margin-bottom: 1rem;
+  }
+  .kw-chip {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    padding: 0.26rem 0.58rem;
+    border-radius: 4px;
+    background: rgba(0, 240, 255, 0.12);
+    border: 1px solid var(--neon-cyan);
+    color: var(--neon-cyan);
+    font-weight: 700;
+    transition: transform 0.15s var(--ease), background 0.2s var(--ease);
+  }
+  .kw-chip:hover { transform: translateY(-1px); background: rgba(0, 240, 255, 0.22); }
+  body.official-mode .kw-chip { background: #e0f2fe; color: #0f4c81; border-color: #7dd3fc; }
+
+  /* ============================================================
+     WORLDCITIZEN-TALK FEED
+     ============================================================ */
+  .feed-head { margin-top: 0.4rem; }
+
+  .talk-feed {
+    border-left: 3px solid var(--neon-amber);
+    padding-left: 0.85rem;
+    margin: 0.7rem 0 1rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
+  .talk-msg {
+    background: rgba(0, 0, 0, 0.32);
+    padding: 0.6rem 0.8rem;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    line-height: 1.55;
+    animation: msgIn 0.35s var(--ease) both;
+    transition: background 0.2s var(--ease), transform 0.2s var(--ease);
+  }
+  .talk-msg:hover { transform: translateX(2px); }
+  body.official-mode .talk-msg { background: #f8fafc; border: 1px solid #e2e8f0; }
+
+  @keyframes msgIn {
+    from { opacity: 0; transform: translateX(-6px); }
+    to   { opacity: 1; transform: translateX(0); }
+  }
+
+  .talk-meta {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    color: var(--neon-amber);
+    margin-bottom: 0.2rem;
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+    letter-spacing: 0.04em;
+  }
+  body.official-mode .talk-meta { color: #b45309; }
+
+  /* ============================================================
+     ATHENA-AI PANEL
+     ============================================================ */
+  .athena-box {
+    position: relative;
+    border: 1px solid var(--neon-pink);
+    background: linear-gradient(180deg, rgba(255, 42, 133, 0.1) 0%, rgba(10, 9, 20, 0.6) 100%);
+    border-radius: 10px;
+    padding: 0.95rem 1rem;
+    margin-top: 0.5rem;
+    overflow: hidden;
+  }
+  body.official-mode .athena-box {
+    background: #fef2f2;
+    border-color: #fca5a5;
+  }
+
+  .athena-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.6rem;
+    flex-wrap: wrap;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    color: var(--neon-pink);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    margin-bottom: 0.45rem;
+  }
+  body.official-mode .athena-header { color: #b91c1c; }
+
+  .athena-header .left { display: flex; align-items: center; gap: 0.45rem; }
+
+  .live-dot {
+    width: 7px; height: 7px; border-radius: 50%;
+    background: var(--neon-pink);
+    box-shadow: 0 0 8px var(--neon-pink);
+    animation: pulseDot 1.6s ease-in-out infinite;
+  }
+
+  .empathy-tag {
+    background: rgba(255, 42, 133, 0.16);
+    border: 1px solid var(--neon-pink);
+    padding: 0.15rem 0.45rem;
+    border-radius: 4px;
+    font-size: 0.66rem;
+    white-space: nowrap;
+  }
+  body.official-mode .empathy-tag { background: #fee2e2; border-color: #fca5a5; }
+
+  .athena-code {
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+    margin-bottom: 0.35rem;
+  }
+
+  .athena-ruling {
+    font-size: 0.86rem;
+    line-height: 1.6;
+    color: var(--text-main);
+  }
+
+  /* ============================================================
+     VOTING
+     ============================================================ */
+  .vote-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    margin-top: 0.6rem;
+  }
+
+  .vote-option {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    gap: 0.7rem;
+    align-items: center;
+    text-align: left;
+    padding: 0.7rem 0.85rem;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid var(--border-glow);
+    color: var(--text-main);
+    font-family: inherit;
+    font-size: 0.86rem;
+    line-height: 1.45;
+    cursor: pointer;
+    transition: all 0.2s var(--ease);
+  }
+  body.official-mode .vote-option { background: #f8fafc; }
+  .vote-option:hover {
+    border-color: var(--neon-green);
+    transform: translateX(3px);
+    background: rgba(0, 255, 157, 0.07);
+  }
+  .vote-option.selected {
+    background: rgba(0, 255, 157, 0.16);
+    border-color: var(--neon-green);
+    font-weight: 700;
+    box-shadow: 0 0 16px rgba(0, 255, 157, 0.2);
+  }
+  body.official-mode .vote-option.selected {
+    background: #dcfce7;
+    border-color: #15803d;
+    box-shadow: none;
+  }
+
+  .vote-idx {
+    width: 26px; height: 26px;
+    display: grid; place-items: center;
+    border-radius: 6px;
+    background: rgba(255, 255, 255, 0.08);
+    border: 1px solid var(--border-glow);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    flex-shrink: 0;
+  }
+  body.official-mode .vote-idx { background: #e2e8f0; }
+
+  .vote-mark {
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.06em;
+    opacity: 0.7;
+    white-space: nowrap;
+  }
+  .vote-option.selected .vote-mark { opacity: 1; color: var(--neon-green); }
+  body.official-mode .vote-option.selected .vote-mark { color: #15803d; }
+
+  /* JUSTICE GAP RESULT */
+  .justice-gap-bar {
+    margin-top: 0.9rem;
+    padding: 0.85rem;
+    border-radius: var(--radius-sm);
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px dashed var(--neon-cyan);
+    font-size: 0.85rem;
+    display: none;
+  }
+  .justice-gap-bar.visible { display: block; animation: cardIn 0.35s var(--ease) both; }
+  body.official-mode .justice-gap-bar { background: #eff6ff; border-color: #93c5fd; }
+
+  .gap-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 0.6rem;
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    color: var(--neon-cyan);
+    margin-bottom: 0.45rem;
+  }
+  body.official-mode .gap-head { color: #0f4c81; }
+
+  .gap-value { font-size: 1.05rem; font-weight: 900; }
+
+  .gap-meter {
+    height: 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    overflow: hidden;
+    margin-bottom: 0.55rem;
+  }
+  body.official-mode .gap-meter { background: #dbeafe; }
+
+  .gap-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, var(--neon-cyan), var(--neon-green));
+    transform-origin: left center;
+    animation: growBar 0.75s var(--ease) both;
+  }
+  body.official-mode .gap-fill { background: linear-gradient(90deg, #0f4c81, #15803d); }
+
+  @keyframes growBar {
+    from { transform: scaleX(0); }
+    to   { transform: scaleX(1); }
+  }
+
+  .gap-insight { font-size: 0.84rem; line-height: 1.55; color: var(--text-main); }
+
+  /* EXPORT BAR */
+  .export-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+    margin-top: 1rem;
+    padding-top: 0.85rem;
+    border-top: 1px solid var(--border-glow);
+  }
+
+  .session-counter {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.06em;
+    color: var(--text-muted);
+  }
+  .session-counter strong { color: var(--neon-green); }
+  body.official-mode .session-counter strong { color: #15803d; }
+
+  .export-actions { display: flex; gap: 0.4rem; flex-wrap: wrap; }
+
+  /* ============================================================
+     EVIDENCE BOARD
+     ============================================================ */
+  .drop-zone {
+    border: 2px dashed var(--neon-cyan);
+    border-radius: 10px;
+    padding: 1.15rem 1rem;
+    text-align: center;
+    cursor: pointer;
+    background: rgba(0, 240, 255, 0.04);
+    margin: 0.8rem 0 1rem;
+    transition: background 0.2s var(--ease), border-color 0.2s var(--ease), transform 0.2s var(--ease);
+  }
+  .drop-zone:hover, .drop-zone.dragover {
+    background: rgba(0, 240, 255, 0.14);
+    transform: translateY(-2px);
+  }
+  .drop-zone.dragover { border-style: solid; }
+  body.official-mode .drop-zone { background: #f8fafc; border-color: #0f4c81; }
+  body.official-mode .drop-zone:hover, body.official-mode .drop-zone.dragover { background: #e0f2fe; }
+
+  .drop-zone strong { display: block; font-size: 0.9rem; margin-bottom: 0.25rem; }
+  .drop-zone p { font-size: 0.8rem; color: var(--text-muted); line-height: 1.5; }
+
+  .media-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+    gap: 0.75rem;
+  }
+
+  .media-item {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--border-glow);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    animation: cardIn 0.3s var(--ease) both;
+    transition: border-color 0.2s var(--ease), transform 0.2s var(--ease);
+  }
+  .media-item:hover { border-color: var(--neon-cyan); transform: translateY(-2px); }
+  body.official-mode .media-item { background: #f8fafc; }
+
+  .media-preview {
+    width: 100%;
+    height: 120px;
+    object-fit: cover;
+    background: #0d0c18;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.4rem;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    color: var(--neon-cyan);
+    overflow: hidden;
+    cursor: pointer;
+    text-align: center;
+    word-break: break-word;
+  }
+  body.official-mode .media-preview { background: #e2e8f0; color: #0f4c81; }
+  .media-preview img, .media-preview video { width: 100%; height: 100%; object-fit: cover; }
+  .media-preview audio { width: 100%; }
+  .media-preview iframe { width: 100%; height: 100%; border: none; background: #fff; }
+
+  .media-text-preview {
+    overflow: hidden;
+    text-align: left;
+    width: 100%;
+    height: 100%;
+    font-size: 0.66rem;
+    line-height: 1.45;
+    white-space: pre-wrap;
+  }
+
+  .media-footer {
+    padding: 0.45rem 0.55rem;
+    font-size: 0.72rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.35rem;
+    border-top: 1px solid var(--border-glow);
+  }
+
+  .media-name {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    font-weight: 600;
+    min-width: 0;
+  }
+
+  .media-actions { display: flex; gap: 0.25rem; flex-shrink: 0; }
+
+  .btn-mini {
+    background: transparent;
+    border: 1px solid var(--neon-pink);
+    color: var(--neon-pink);
+    border-radius: 4px;
+    padding: 0.12rem 0.36rem;
+    font-size: 0.66rem;
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.15s var(--ease), color 0.15s var(--ease);
+  }
+  .btn-mini:hover { background: var(--neon-pink); color: #fff; }
+
+  .media-empty {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-align: center;
+    padding: 0.6rem 0;
+  }
+
+  /* SUPPORT CARD */
+  .support-list { list-style: none; display: flex; flex-direction: column; gap: 0.45rem; margin: 0.5rem 0 0.75rem; }
+  .support-list li {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.5rem 0.7rem;
+    background: rgba(0, 255, 157, 0.06);
+    border: 1px solid rgba(0, 255, 157, 0.28);
+    border-radius: var(--radius-sm);
+    font-size: 0.82rem;
+  }
+  body.official-mode .support-list li { background: #f0fdf4; border-color: #86efac; }
+  .support-list a {
+    font-family: var(--font-mono);
+    font-weight: 700;
+    color: var(--neon-green);
+    text-decoration: none;
+    white-space: nowrap;
+    border-bottom: 1px dashed currentColor;
+  }
+  body.official-mode .support-list a { color: #15803d; }
+  .support-list a:hover { opacity: 0.8; }
+
+  /* ============================================================
+     MODAL
+     ============================================================ */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.86);
+    backdrop-filter: blur(6px);
+    z-index: 100;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1.25rem;
+  }
+  .modal-backdrop.open { display: flex; animation: cardIn 0.25s var(--ease) both; }
+
+  .modal-content {
+    position: relative;
+    background: var(--bg-panel-solid);
+    border: 1px solid var(--neon-cyan);
+    border-radius: 12px;
+    max-width: 900px;
+    width: 100%;
+    max-height: 88vh;
+    overflow: auto;
+    padding: 1.5rem 1.25rem 1.25rem;
+    color: var(--text-main);
+    box-shadow: 0 0 60px rgba(0, 240, 255, 0.18);
+  }
+
+  .modal-title {
+    font-family: var(--font-mono);
+    font-size: 0.75rem;
+    letter-spacing: 0.08em;
+    color: var(--neon-cyan);
+    text-transform: uppercase;
+    margin-bottom: 0.85rem;
+    padding-right: 2.5rem;
+    word-break: break-word;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 0.65rem;
+    right: 0.65rem;
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
+    background: rgba(255, 255, 255, 0.07);
+    border: 1px solid var(--border-glow);
+    color: var(--text-main);
+    font-size: 1rem;
+    line-height: 1;
+    cursor: pointer;
+    display: grid;
+    place-items: center;
+    transition: background 0.15s var(--ease);
+  }
+  .modal-close:hover { background: var(--neon-pink); color: #fff; }
+
+  .modal-content img, .modal-content video {
+    width: 100%;
+    max-height: 70vh;
+    object-fit: contain;
+    border-radius: 8px;
+  }
+  .modal-content iframe { width: 100%; height: 70vh; border: none; border-radius: 8px; background: #fff; }
+  .modal-content pre {
+    white-space: pre-wrap;
+    word-break: break-word;
+    font-family: var(--font-mono);
+    font-size: 0.82rem;
+    line-height: 1.6;
+  }
+
+  /* ============================================================
+     TOASTS
+     ============================================================ */
+  .toast-wrap {
+    position: fixed;
+    bottom: 1.25rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 200;
+    display: flex;
+    flex-direction: column;
+    gap: 0.45rem;
+    align-items: center;
+    pointer-events: none;
+    width: min(92vw, 420px);
+  }
+
+  .toast {
+    background: rgba(10, 9, 20, 0.96);
+    border: 1px solid var(--neon-cyan);
+    color: #fff;
+    padding: 0.55rem 1rem;
+    border-radius: 999px;
+    font-size: 0.8rem;
+    text-align: center;
+    box-shadow: 0 0 26px rgba(0, 240, 255, 0.3);
+    animation: toastIn 0.3s var(--ease) both;
+    max-width: 100%;
+  }
+  .toast.out { animation: toastOut 0.3s var(--ease) both; }
+
+  @keyframes toastIn {
+    from { opacity: 0; transform: translateY(12px) scale(0.96); }
+    to   { opacity: 1; transform: translateY(0) scale(1); }
+  }
+  @keyframes toastOut {
+    from { opacity: 1; transform: translateY(0) scale(1); }
+    to   { opacity: 0; transform: translateY(10px) scale(0.96); }
+  }
+
+  /* ============================================================
+     FOOTER
+     ============================================================ */
+  footer {
+    max-width: 1320px;
+    margin: 0 auto 2rem;
+    padding: 0 1.15rem;
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem 1.2rem;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  kbd {
+    font-family: var(--font-mono);
+    font-size: 0.68rem;
+    padding: 0.1rem 0.35rem;
+    border-radius: 4px;
+    border: 1px solid var(--border-glow);
+    background: rgba(255, 255, 255, 0.07);
+  }
+  body.official-mode kbd { background: #f1f5f9; }
+
+  /* ============================================================
+     MOTION / PRINT SAFETY
+     ============================================================ */
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.001ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.001ms !important;
+      scroll-behavior: auto !important;
+    }
+    .cyber-grid { animation: none; }
+  }
+
+  @media (max-width: 640px) {
+    header { padding: 0.6rem 0.8rem 0.5rem; }
+    main { padding: 0 0.8rem 2.5rem; }
+    .glass-card { padding: 1rem; }
+    .case-tab { font-size: 0.68rem; padding: 0.5rem 0.4rem; }
+    .talk-meta { flex-direction: column; gap: 0.1rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ==================== BACKGROUND ==================== -->
+<div class="cyber-grid-wrap" aria-hidden="true">
+  <div class="cyber-grid"></div>
+  <div class="cyber-glow"></div>
+</div>
+
+<!-- ==================== HEADER ==================== -->
+<header>
+  <div class="header-main">
+    <div class="brand">
+      <span class="brand-badge">Orange Week</span>
+      <h1>WorldCitizen-Talk</h1>
+    </div>
+
+    <div class="controls-group" id="age-filters" role="group" aria-label="Age group filter">
+      <button type="button" class="pill-btn" data-age="kids">Kids (10–13)</button>
+      <button type="button" class="pill-btn active" data-age="youngsters">Youngsters (14–17)</button>
+      <button type="button" class="pill-btn" data-age="youngadults">Young Adults (18–25)</button>
+      <button type="button" class="pill-btn" data-age="adults">Adults / Policy</button>
+    </div>
+
+    <div class="controls-group">
+      <button type="button" class="mode-toggle" id="syntax-toggle" aria-pressed="false">
+        ⚡ Switch: Straight-to-the-Point
+      </button>
+    </div>
+  </div>
+
+  <div class="hud-strip">
+    <span class="hud-dot" aria-hidden="true"></span>
+    <span id="hud-status">DISTRICT SECTOR: ST. PAULI // TRIBUNAL ACTIVE</span>
+  </div>
+</header>
+
+<!-- ==================== MAIN ==================== -->
+<main>
+  <!-- ---------- LEFT COLUMN ---------- -->
+  <section class="col-left" aria-label="Case file and tribunal">
+
+    <article class="glass-card">
+      <span class="section-tag">Citizen Tribunal // Case File</span>
+
+      <div class="case-tabs" id="case-tabs" role="tablist" aria-label="Case acts"></div>
+
+      <h2 class="case-title" id="case-title">Loading case…</h2>
+      <div class="keyword-chips" id="case-keywords"></div>
+      <div class="narrative-box" id="case-body"></div>
+
+      <div class="feed-head">
+        <span class="section-tag">WorldCitizen-Talk // Raw community reports (unfiltered)</span>
+      </div>
+      <div class="talk-feed" id="talk-feed"></div>
+
+      <div class="athena-box">
+        <div class="athena-header">
+          <span class="left">
+            <span class="live-dot" aria-hidden="true"></span>
+            ⚖️ ATHENA-AI // STRICT STATUTORY ENGINE
+          </span>
+          <span class="empathy-tag">EMPATHY: 0.0%</span>
+        </div>
+        <div class="athena-code" id="athena-code">REF: —</div>
+        <p class="athena-ruling" id="athena-ruling"></p>
+      </div>
+    </article>
+
+    <article class="glass-card">
+      <span class="section-tag">Citizen Tribunal // Cast your collective verdict</span>
+
+      <div class="vote-grid" id="vote-options" role="group" aria-label="Verdict options"></div>
+
+      <div class="justice-gap-bar" id="justice-gap-result" aria-live="polite"></div>
+
+      <div class="export-bar">
+        <span class="session-counter" id="session-counter">Verdicts recorded: 0 / 3</span>
+        <div class="export-actions">
+          <button type="button" class="pill-btn" id="export-csv-btn">⬇ Export Dataset (CSV)</button>
+          <button type="button" class="pill-btn" id="reset-btn">↺ Reset Tribunal</button>
+        </div>
+      </div>
+    </article>
+
+  </section>
+
+  <!-- ---------- RIGHT COLUMN ---------- -->
+  <aside class="col-right" aria-label="Evidence board and support">
+
+    <article class="glass-card">
+      <span class="section-tag">Evidence &amp; Texture Board // All formats preview</span>
+      <h2 class="card-heading">Classroom &amp; Stage Media Deck</h2>
+      <p class="muted small" style="margin-top:0.35rem;">
+        Drop images, 3D textures, audio testimonies, video clips, PDFs, or raw text logs here to
+        inspect on the smartboard. Files stay <strong>100% local</strong> in your browser.
+      </p>
+
+      <div class="drop-zone" id="drop-zone" role="button" tabindex="0"
+           aria-label="Upload or drag and drop media and evidence">
+        <strong>+ Upload or Drag &amp; Drop Media / Evidence</strong>
+        <p>PNG, JPG, WEBP, GIF, MP4, WEBM, MP3, WAV, PDF, TXT, JSON</p>
+      </div>
+      <input type="file" id="file-input" multiple hidden
+             accept="image/*,video/*,audio/*,application/pdf,text/*,.json,.md,.txt,.csv,.log" />
+
+      <div class="media-grid" id="media-grid"></div>
+    </article>
+
+    <article class="glass-card support-card">
+      <span class="section-tag">Support &amp; Orange Week safety</span>
+      <ul class="support-list">
+        <li><span>Hilfetelefon Gewalt gegen Frauen</span><a href="tel:116016">116 016</a></li>
+        <li><span>Nummer gegen Kummer (Youth)</span><a href="tel:116111">116 111</a></li>
+        <li><span>Männerhilfetelefon</span><a href="tel:08001239900">0800 1239900</a></li>
+      </ul>
+      <p class="muted small">
+        All case files in this prototype are fictional and used for civic education during Orange Week.
+        No data leaves this device.
+      </p>
+    </article>
+
+  </aside>
+</main>
+
+<footer>
+  <span>WORLDCITIZEN-TALK // Kiez Lab Prototype — Orange Week</span>
+  <span>
+    Shortcuts: <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> vote ·
+    <kbd>←</kbd><kbd>→</kbd> switch act · <kbd>Esc</kbd> close
+  </span>
+</footer>
+
+<!-- ==================== MODAL ==================== -->
+<div class="modal-backdrop" id="preview-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="modal-content">
+    <button type="button" class="modal-close" id="close-modal" aria-label="Close preview">✕</button>
+    <div class="modal-title" id="modal-title">Board projection</div>
+    <div id="modal-body"></div>
+  </div>
+</div>
+
+<!-- ==================== TOASTS ==================== -->
+<div class="toast-wrap" id="toast-wrap" aria-live="polite" aria-atomic="true"></div>
+
+<script>
+/* ============================================================
+   CASE DATABASE — 3 ACTS × 4 AGE GROUPS
+   ============================================================ */
+const CASES = [
+  {
+    id: "ACT_I_COERCIVE_CONTROL",
+    keywords: ["#CoerciveControl", "#Biderman1957", "#DigitalSurveillance", "#Isolation", "#LibertyCrime"],
+    athenaCode: "STGB §§ 238, 240 (ISOLATED INCIDENTS)",
+    title: {
+      kids: "Act I: The Invisible Cage in the Neighborhood",
+      youngsters: "Act I: Digital Lockdown & The Invisible Cage",
+      youngadults: "Act I: Systemic Coercive Control & Micro-Regulation",
+      adults: "Act I: Non-Physical Captivity & Statutory Fragmentation"
+    },
+    body: {
+      kids: "A group tracks every move of a kind neighbor — checking their phone, controlling who they talk to, and taking away their allowance so they feel completely trapped without a single bruise.",
+      youngsters: "An organized crew uses GPS trackers, shared passwords, sleep deprivation, and constant humiliation to isolate a local youth mentor. No one hits them — yet they cannot leave their block or speak freely.",
+      youngadults: "Applying classic POW coercion tactics (Biderman's Chart), a network systematically isolates a community organizer via financial control, 24/7 digital surveillance, and psychological gaslighting.",
+      adults: "Case documents a sustained pattern of coercive control: financial deprivation, digital telemetry tracking, and social isolation. Current criminal statutes evaluate each act separately rather than as a unified deprivation of liberty."
+    },
+    facts: [
+      "TACTIC: Biderman Coercion Model (Isolation, Surveillance, Financial Deprivation, Exhaustion).",
+      "EVIDENCE: 1,400+ tracking pings; bank access revoked; social contacts severed.",
+      "LEGAL BLIND SPOT: Zero physical assault; traditional incident-based law misses cumulative captivity."
+    ],
+    talk: [
+      { user: "@kiez_watcher (Hamburg/DE)", lang: "DE/EN Mix", text: "Digga, niemand sieht blaue Flecken, aber sie darf nicht mal alleine zum Kiosk am Hans-Albers-Platz. Das ist Geiselnahme ohne Gitter." },
+      { user: "@ayse_solidarity (TR/EN)", lang: "TR/EN Mix", text: "Tamamen yalnızlaştırdılar — they cut her off from every friend and family member step by step so nobody notices until she disappears." },
+      { user: "@barrio_libre (ES/EN)", lang: "ES/EN Mix", text: "Control total del móvil y del dinero. Es táctica de guerra aplicada dentro de una casa." }
+    ],
+    athena: {
+      narrative: "ATHENA-AI RULING: Insufficient evidence of severe bodily harm (§ 223 StGB). Sending repeated messages and managing household finances do not meet threshold for kidnapping (§ 239 StGB). Recommendation: Dismiss or issue minor fine.",
+      facts: "STATUTORY OUTPUT: No physical battery. Incidents fragmented. Threshold for deprivation of liberty NOT MET under legacy incident-only framework."
+    },
+    options: [
+      { label: "Classify as 'Standalone Crime Against Personal Liberty' (UK/Scotland Coercive Control Model)", gapScore: 95, insight: "Closes the legal blind spot by criminalizing the ongoing pattern of psychological entrapment." },
+      { label: "Treat as Minor Civil Dispute / Warning Only (Matches ATHENA-AI)", gapScore: 15, insight: "Leaves the target trapped because non-physical captivity remains invisible to the court." },
+      { label: "Create Emergency Digital Protection & Financial Unfreeze Order", gapScore: 80, insight: "Provides immediate practical safety while systemic legislation is reformed." }
+    ]
+  },
+  {
+    id: "ACT_II_STATE_CAPTURE",
+    keywords: ["#StateCapture", "#PoliceCorruption", "#Extortion", "#Racketeering", "#InstitutionalBetrayal"],
+    athenaCode: "STGB §§ 331–334 (INDIVIDUAL BRIBERY)",
+    title: {
+      kids: "Act II: When the Helpers Are Bribed or Scared",
+      youngsters: "Act II: Compromised Precinct & District Blackmail",
+      youngadults: "Act II: Localized State Capture via Narcotics & Extortion",
+      adults: "Act II: Institutional Neutralization & Systemic Corruption"
+    },
+    body: {
+      kids: "When neighbors go to the local police station for help, the reports vanish. The extremist group used money, drugs, and secret threats to make key officers look the other way.",
+      youngsters: "Victims report district-wide intimidation, but files get 'lost' at the local station. Leaked chats reveal officers were hooked on blackmail, cash kickbacks, and party drugs to freeze investigations.",
+      youngadults: "The network neutralizes local law enforcement across an entire district using coordinated extortion, narcotics leverage, and bribery — creating a law-free zone where victims have nowhere to report.",
+      adults: "Evidence demonstrates localized state capture: coordinated blackmail and illicit financial/substance leverage used to compromise precinct officials, obstructing justice across an entire municipal district."
+    },
+    facts: [
+      "TACTIC: Localized State Capture (Bribery, Narcotics Leverage, Kompromat Extortion).",
+      "EVIDENCE: 19 suppressed police reports; encrypted payment ledgers to 4 precinct officials.",
+      "LEGAL BLIND SPOT: Prosecuted as isolated corrupt officers rather than coordinated territorial subversion."
+    ],
+    talk: [
+      { user: "@stpauli_nightshift (DE/EN)", lang: "DE/EN Mix", text: "Wenn die Wache geschmiert ist mit Koks und Druckmitteln, wen rufst du dann an? Die ganze Straße weiß Bescheid, aber keiner traut sich." },
+      { user: "@nour_witness (AR/EN)", lang: "AR/EN Mix", text: "الشرطة المحلية متواطئة — when local officers are compromised by blackmail, reporting a crime just hands your address straight to the gang." },
+      { user: "@civic_observer (EN)", lang: "EN", text: "This isn't just one bad cop. It's an organized takeover of district protection." }
+    ],
+    athena: {
+      narrative: "ATHENA-AI RULING: Prosecute 4 individual officers for accepting benefits (§ 331 StGB). Underlying citizen harassment reports remain unverified due to missing local police logs. No systemic security escalation triggered.",
+      facts: "STATUTORY OUTPUT: Individual misconduct charges only. Underlying victim complaints dropped due to procedural lack of local police verification."
+    },
+    options: [
+      { label: "Trigger Federal Anti-Racketeering & Independent Oversight Takeover", gapScore: 98, insight: "Bypasses compromised local precincts immediately and treats police corruption as organized subversion." },
+      { label: "Internal Police Disciplinary Review Only (Matches ATHENA-AI)", gapScore: 20, insight: "Allows the compromised network to intimidate witnesses before any external action occurs." },
+      { label: "Establish Encrypted Citizen-to-Federal Whistleblower Channel", gapScore: 85, insight: "Restores safe reporting paths for residents when local authorities are compromised." }
+    ]
+  },
+  {
+    id: "ACT_III_EMPATHY_PERSECUTION",
+    keywords: ["#FascistStructures", "#SocialAtomization", "#EmpathyTargeted", "#IMVE", "#HumanDignityArt1"],
+    athenaCode: "STGB § 130 / § 129A (PROTECTED CLASS GAP)",
+    title: {
+      kids: "Act III: Hunting Down Kindness to Break the Community",
+      youngsters: "Act III: Targeting Empathic People to Kill Solidarity",
+      youngadults: "Act III: Fascist Atomization & Persecution of Empathic Citizens",
+      adults: "Act III: Ideological Terrorism Targeting Social Cohesion & Empathy"
+    },
+    body: {
+      kids: "The group's secret rulebook says: 'Target anyone who helps others or shows real love.' They want everyone scared and alone so nobody stands up for their friends.",
+      youngsters: "Leaked manifestos prove the extremist network isn't just targeting one gender — they hunt down all empathic people, mediators, and loyal partners because genuine love and solidarity destroy fascist control.",
+      youngadults: "Drawing on authoritarian blueprints (Hannah Arendt's social atomization), the extremist faction systematically targets empathic individuals across the district to annihilate trust, mutual aid, and democratic solidarity.",
+      adults: "Ideological manifesto confirms systematic persecution of empathic citizens and community connectors to induce social atomization and impose authoritarian hierarchy — exposing a statutory gap where 'empathy/solidarity' is not a recognized protected class."
+    },
+    facts: [
+      "TACTIC: Social Atomization & Anti-Empathy Persecution (Authoritarian Blueprint).",
+      "EVIDENCE: Network manifesto explicitly labeling empathy & genuine human bonds as 'subversive weakness'.",
+      "LEGAL BLIND SPOT: Hate-crime & terrorism statutes require traditional demographic categories; ideological targeting of empathy falls through the cracks."
+    ],
+    talk: [
+      { user: "@hanse_rebel (DE/EN)", lang: "DE/EN Mix", text: "Faschismus hasst echte Liebe und Zusammenhalt. Wenn sie die empathischen Leute brechen, traut keiner mehr seinem Nachbarn." },
+      { user: "@deniz_youth (TR/DE)", lang: "TR/DE Mix", text: "Kim birbirine yardım ederse hedef oluyor — anyone who protects a friend gets put on their list next." },
+      { user: "@worldcitizen_hub (EN)", lang: "EN", text: "Whether on the Kiez or across borders, killing empathy is always step one of authoritarian control." }
+    ],
+    athena: {
+      narrative: "ATHENA-AI RULING: 'Empathic individuals' is not an enumerated protected demographic under hate-crime or § 129a terrorism statutes. Without an attack on state infrastructure, ideological harassment remains outside counter-terrorism jurisdiction.",
+      facts: "STATUTORY OUTPUT: Protected class criterion NOT MET. Ideological persecution of empathic citizens unclassified under current counter-terrorism statutes."
+    },
+    options: [
+      { label: "Classify Systematic Destruction of Social Cohesion & Empathy as Domestic Terrorism / Crime Against Human Dignity", gapScore: 99, insight: "Updates law to recognize that organized persecution of empathic citizens is a direct attack on constitutional democracy (Art. 1 GG)." },
+      { label: "Reject Terrorism Classification Due to Missing Demographic Category (Matches ATHENA-AI)", gapScore: 10, insight: "Leaves authoritarian networks free to atomize communities as long as they target helpers across all backgrounds." },
+      { label: "Enact Community Defense & Anti-Atomization Protection Mandate", gapScore: 88, insight: "Protects whistleblowers, youth workers, and mutual-aid networks as critical democratic infrastructure." }
+    ]
+  }
+];
+
+const ROMAN = ["ACT I", "ACT II", "ACT III"];
+const STORAGE_KEY = "wct-tribunal-v1";
+
+/* ============================================================
+   STATE
+   ============================================================ */
+let state = {
+  age: "youngsters",
+  caseIndex: 0,
+  officialMode: false,
+  votes: {},          // { caseIndex: optionIndex }
+  mediaItems: []      // not persisted (blob URLs are session-bound)
+};
+
+/* Restore persisted preferences */
+(function restore() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const saved = JSON.parse(raw);
+    if (!saved || typeof saved !== "object") return;
+    if (["kids", "youngsters", "youngadults", "adults"].includes(saved.age)) state.age = saved.age;
+    if (Number.isInteger(saved.caseIndex) && saved.caseIndex >= 0 && saved.caseIndex < CASES.length) {
+      state.caseIndex = saved.caseIndex;
+    }
+    state.officialMode = !!saved.officialMode;
+    if (saved.votes && typeof saved.votes === "object") state.votes = saved.votes;
+  } catch (err) { /* storage unavailable — ignore */ }
+})();
+
+function persist() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({
+      age: state.age,
+      caseIndex: state.caseIndex,
+      officialMode: state.officialMode,
+      votes: state.votes
+    }));
+  } catch (err) { /* ignore */ }
+}
+
+/* ============================================================
+   DOM REFS
+   ============================================================ */
+const $ = (id) => document.getElementById(id);
+
+const ageButtons      = document.querySelectorAll("#age-filters .pill-btn");
+const syntaxToggle    = $("syntax-toggle");
+const caseTabs        = $("case-tabs");
+const caseTitle       = $("case-title");
+const caseKeywords    = $("case-keywords");
+const caseBody        = $("case-body");
+const talkFeed        = $("talk-feed");
+const athenaCode      = $("athena-code");
+const athenaRuling    = $("athena-ruling");
+const voteOptions     = $("vote-options");
+const justiceGapResult= $("justice-gap-result");
+const sessionCounter  = $("session-counter");
+const hudStatus       = $("hud-status");
+const toastWrap       = $("toast-wrap");
+
+const dropZone  = $("drop-zone");
+const fileInput = $("file-input");
+const mediaGrid = $("media-grid");
+const modal     = $("preview-modal");
+const modalTitle= $("modal-title");
+const modalBody = $("modal-body");
+
+/* ============================================================
+   HELPERS
+   ============================================================ */
+function escapeHTML(str) {
+  return String(str).replace(/[&<>"']/g, (m) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  }[m]));
+}
+
+function toast(message) {
+  const el = document.createElement("div");
+  el.className = "toast";
+  el.textContent = message;
+  toastWrap.appendChild(el);
+  setTimeout(() => {
+    el.classList.add("out");
+    setTimeout(() => el.remove(), 320);
+  }, 2600);
+}
+
+/* ============================================================
+   RENDER
+   ============================================================ */
+function render() {
+  const c = CASES[state.caseIndex];
+  const selectedOpt = state.votes[state.caseIndex];
+
+  /* --- mode --- */
+  document.body.classList.toggle("official-mode", state.officialMode);
+  syntaxToggle.textContent = state.officialMode
+    ? "🌃 Switch: Kiez 3D Neon Mode"
+    : "⚡ Switch: Straight-to-the-Point";
+  syntaxToggle.setAttribute("aria-pressed", String(state.officialMode));
+
+  hudStatus.textContent = state.officialMode
+    ? `OFFICIAL BRIEFING SYNTAX // CASE ID: ${c.id}`
+    : `DISTRICT SECTOR: ST. PAULI // CASE ID: ${c.id}`;
+
+  /* --- age filter state --- */
+  ageButtons.forEach((btn) => {
+    btn.classList.toggle("active", btn.dataset.age === state.age);
+  });
+
+  /* --- case tabs --- */
+  caseTabs.innerHTML = CASES.map((cs, i) => {
+    const voted = state.votes[i] !== undefined;
+    return `
+      <button type="button"
+              class="case-tab ${i === state.caseIndex ? "active" : ""} ${voted ? "voted" : ""}"
+              data-case="${i}"
+              role="tab"
+              aria-selected="${i === state.caseIndex}">
+        <span>${ROMAN[i]}</span>
+        <span class="tab-state" aria-hidden="true">${voted ? "✔" : "—"}</span>
+      </button>`;
+  }).join("");
+
+  /* --- title + keywords --- */
+  caseTitle.textContent = c.title[state.age];
+  caseKeywords.innerHTML = c.keywords
+    .map((k) => `<span class="kw-chip">${escapeHTML(k)}</span>`)
+    .join("");
+
+  /* --- narrative or straight-to-the-point facts --- */
+  if (state.officialMode) {
+    caseBody.innerHTML = `<ul class="facts-list">${
+      c.facts.map((f) => {
+        const i = f.indexOf(":");
+        const label = i > -1 ? f.slice(0, i) : "FACT";
+        const rest  = i > -1 ? f.slice(i + 1) : f;
+        return `<li><strong>${escapeHTML(label)}</strong><span>${escapeHTML(rest)}</span></li>`;
+      }).join("")
+    }</ul>`;
+  } else {
+    caseBody.textContent = c.body[state.age];
+  }
+
+  /* --- world citizen talk feed --- */
+  talkFeed.innerHTML = c.talk.map((t) => `
+    <div class="talk-msg">
+      <div class="talk-meta">
+        <span>${escapeHTML(t.user)}</span>
+        <span>[${escapeHTML(t.lang)}]</span>
+      </div>
+      <div>${state.officialMode
+        ? `<strong>Summary Report:</strong> ${escapeHTML(t.text)}`
+        : escapeHTML(t.text)}</div>
+    </div>`).join("");
+
+  /* --- ATHENA-AI --- */
+  athenaCode.textContent = `REF: ${c.athenaCode}`;
+  athenaRuling.textContent = state.officialMode ? c.athena.facts : c.athena.narrative;
+
+  /* --- voting options --- */
+  voteOptions.innerHTML = c.options.map((opt, idx) => {
+    const isSelected = selectedOpt === idx;
+    return `
+      <button type="button"
+              class="vote-option ${isSelected ? "selected" : ""}"
+              data-idx="${idx}"
+              aria-pressed="${isSelected}">
+        <span class="vote-idx" aria-hidden="true">${idx + 1}</span>
+        <span>${escapeHTML(opt.label)}</span>
+        <span class="vote-mark" aria-hidden="true">${isSelected ? "✔ VOTED" : "→"}</span>
+      </button>`;
+  }).join("");
+
+  /* --- justice gap reveal --- */
+  if (selectedOpt !== undefined) {
+    const chosen = c.options[selectedOpt];
+    justiceGapResult.classList.add("visible");
+    justiceGapResult.innerHTML = `
+      <div class="gap-head">
+        <strong>JUSTICE GAP INDEX</strong>
+        <span class="gap-value">${chosen.gapScore}%</span>
+      </div>
+      <div class="gap-meter" role="img" aria-label="Justice gap ${chosen.gapScore} percent">
+        <div class="gap-fill" style="width:${chosen.gapScore}%"></div>
+      </div>
+      <p class="gap-insight">${escapeHTML(chosen.insight)}</p>`;
+  } else {
+    justiceGapResult.classList.remove("visible");
+    justiceGapResult.innerHTML = "";
+  }
+
+  /* --- session counter --- */
+  const recorded = Object.keys(state.votes).length;
+  sessionCounter.innerHTML =
+    `Verdicts recorded: <strong>${recorded}</strong> / ${CASES.length}`;
+
+  persist();
+}
+
+/* ============================================================
+   ACTIONS
+   ============================================================ */
+function castVote(optIndex) {
+  state.votes[state.caseIndex] = optIndex;
+  render();
+  const chosen = CASES[state.caseIndex].options[optIndex];
+  toast(`Verdict recorded — Justice Gap ${chosen.gapScore}%`);
+}
+
+function resetTribunal() {
+  state.votes = {};
+  state.caseIndex = 0;
+  render();
+  toast("Tribunal reset — all verdicts cleared");
+}
+
+function goToCase(index) {
+  const next = (index + CASES.length) % CASES.length;
+  state.caseIndex = next;
+  render();
+}
+
+/* ============================================================
+   EVENT LISTENERS
+   ============================================================ */
+ageButtons.forEach((btn) => {
+  btn.addEventListener("click", () => {
+    state.age = btn.dataset.age;
+    render();
+  });
+});
+
+caseTabs.addEventListener("click", (e) => {
+  const tab = e.target.closest(".case-tab");
+  if (!tab) return;
+  state.caseIndex = Number(tab.dataset.case);
+  render();
+});
+
+voteOptions.addEventListener("click", (e) => {
+  const btn = e.target.closest(".vote-option");
+  if (!btn) return;
+  castVote(Number(btn.dataset.idx));
+});
+
+syntaxToggle.addEventListener("click", () => {
+  state.officialMode = !state.officialMode;
+  render();
+  toast(state.officialMode ? "Official briefing syntax engaged" : "Kiez 3D neon mode engaged");
+});
+
+$("reset-btn").addEventListener("click", resetTribunal);
+
+/* ---------- CSV EXPORT ---------- */
+$("export-csv-btn").addEventListener("click", () => {
+  const esc = (v) => `"${String(v).replace(/"/g, '""')}"`;
+  const rows = [[
+    "Case_ID", "Act", "Age_Group", "Mode", "Selected_Verdict", "Justice_Gap_Score", "ATHENA_Ref"
+  ]];
+
+  CASES.forEach((c, idx) => {
+    const vIdx = state.votes[idx];
+    const verdictText = vIdx !== undefined ? c.options[vIdx].label : "UNVOTED";
+    const score = vIdx !== undefined ? c.options[vIdx].gapScore : "N/A";
+    rows.push([
+      c.id,
+      ROMAN[idx],
+      state.age,
+      state.officialMode ? "Official_Facts" : "Kiez_3D",
+      verdictText,
+      score,
+      c.athenaCode
+    ]);
+  });
+
+  const csv = rows.map((r) => r.map(esc).join(",")).join("\r\n");
+  const blob = new Blob(["\uFEFF" + csv], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.download = `worldcitizen_tribunal_${Date.now()}.csv`;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast("Tribunal dataset exported as CSV");
+});
+
+/* ============================================================
+   UNIVERSAL MEDIA & TEXTURE BOARD
+   ============================================================ */
+function handleFiles(files) {
+  const list = Array.from(files);
+  if (!list.length) return;
+
+  list.forEach((file) => {
+    const item = {
+      id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+      name: file.name,
+      type: file.type,
+      size: file.size,
+      url: URL.createObjectURL(file),
+      textContent: null
+    };
+
+    const isText = file.type.startsWith("text/") || /\.(json|md|txt|csv|log)$/i.test(file.name);
+
+    if (isText) {
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        item.textContent = String(ev.target.result || "");
+        state.mediaItems.push(item);
+        renderMediaBoard();
+      };
+      reader.onerror = () => toast(`Could not read ${file.name}`);
+      reader.readAsText(file);
+    } else {
+      state.mediaItems.push(item);
+      renderMediaBoard();
+    }
+  });
+
+  toast(`${list.length} file${list.length > 1 ? "s" : ""} loaded locally`);
+}
+
+function renderMediaBoard() {
+  if (!state.mediaItems.length) {
+    mediaGrid.innerHTML = `<p class="media-empty" style="grid-column:1/-1;">
+      No evidence loaded yet — drop a file above to project it on the board.
+    </p>`;
+    return;
+  }
+
+  mediaGrid.innerHTML = state.mediaItems.map((item, idx) => {
+    let previewHTML = `<span>FILE .${escapeHTML((item.name.split(".").pop() || "bin").toUpperCase())}</span>`;
+
+    if (item.type.startsWith("image/")) {
+      previewHTML = `<img src="${item.url}" alt="${escapeHTML(item.name)}" loading="lazy" />`;
+    } else if (item.type.startsWith("video/")) {
+      previewHTML = `<video src="${item.url}" muted loop autoplay playsinline></video>`;
+    } else if (item.type.startsWith("audio/")) {
+      previewHTML = `<audio src="${item.url}" controls preload="none"></audio>`;
+    } else if (item.type === "application/pdf") {
+      previewHTML = `<iframe src="${item.url}" title="${escapeHTML(item.name)}"></iframe>`;
+    } else if (item.textContent !== null) {
+      previewHTML = `<div class="media-text-preview">${escapeHTML(item.textContent.slice(0, 240))}</div>`;
+    }
+
+    const sizeKB = item.size ? `${Math.max(1, Math.round(item.size / 1024))} KB` : "";
+
+    return `
+      <div class="media-item">
+        <div class="media-preview" data-open="${idx}" title="Click to expand on board">
+          ${previewHTML}
+        </div>
+        <div class="media-footer">
+          <span class="media-name" title="${escapeHTML(item.name)}">${escapeHTML(item.name)}</span>
+          <span class="media-actions">
+            <button type="button" class="btn-mini" data-open="${idx}" title="${escapeHTML(sizeKB)}">Board</button>
+            <button type="button" class="btn-mini" data-remove="${idx}" title="Remove">✕</button>
+          </span>
+        </div>
+      </div>`;
+  }).join("");
+}
+
+mediaGrid.addEventListener("click", (e) => {
+  const removeBtn = e.target.closest("[data-remove]");
+  if (removeBtn) {
+    e.stopPropagation();
+    removeMedia(Number(removeBtn.dataset.remove));
+    return;
+  }
+  const openEl = e.target.closest("[data-open]");
+  if (openEl) openMediaModal(Number(openEl.dataset.open));
+});
+
+function removeMedia(idx) {
+  const item = state.mediaItems[idx];
+  if (!item) return;
+  URL.revokeObjectURL(item.url);
+  state.mediaItems.splice(idx, 1);
+  renderMediaBoard();
+  toast("Evidence item removed");
+}
+
+/* ---------- DROP ZONE ---------- */
+dropZone.addEventListener("click", () => fileInput.click());
+dropZone.addEventListener("keydown", (e) => {
+  if (e.key === "Enter" || e.key === " ") {
+    e.preventDefault();
+    fileInput.click();
+  }
+});
+dropZone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  dropZone.classList.add("dragover");
+});
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  dropZone.classList.remove("dragover");
+  if (e.dataTransfer && e.dataTransfer.files) handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener("change", (e) => {
+  handleFiles(e.target.files);
+  fileInput.value = "";
+});
+
+/* ---------- MODAL ---------- */
+function openMediaModal(idx) {
+  const item = state.mediaItems[idx];
+  if (!item) return;
+
+  modalTitle.textContent = `BOARD PROJECTION // ${item.name}`;
+
+  if (item.type.startsWith("image/")) {
+    modalBody.innerHTML = `<img src="${item.url}" alt="${escapeHTML(item.name)}" />`;
+  } else if (item.type.startsWith("video/")) {
+    modalBody.innerHTML = `<video src="${item.url}" controls autoplay playsinline></video>`;
+  } else if (item.type.startsWith("audio/")) {
+    modalBody.innerHTML = `<audio src="${item.url}" controls autoplay style="width:100%; margin:2rem 0;"></audio>`;
+  } else if (item.type === "application/pdf") {
+    modalBody.innerHTML = `<iframe src="${item.url}" title="${escapeHTML(item.name)}"></iframe>`;
+  } else if (item.textContent !== null) {
+    modalBody.innerHTML = `<pre>${escapeHTML(item.textContent)}</pre>`;
+  } else {
+    modalBody.innerHTML = `<p style="font-size:0.9rem; line-height:1.6;">
+      Binary / 3D asset loaded: <strong>${escapeHTML(item.name)}</strong>
+      (${escapeHTML(item.type || "unknown format")}). Ready for external texture / engine binding.
+    </p>`;
+  }
+
+  modal.classList.add("open");
+  document.body.style.overflow = "hidden";
+}
+
+function closeModal() {
+  modal.classList.remove("open");
+  modalBody.innerHTML = "";
+  document.body.style.overflow = "";
+}
+
+$("close-modal").addEventListener("click", closeModal);
+modal.addEventListener("click", (e) => {
+  if (e.target === modal) closeModal();
+});
+
+/* ---------- GLOBAL KEYBOARD SHORTCUTS ---------- */
+document.addEventListener("keydown", (e) => {
+  const tag = (e.target.tagName || "").toLowerCase();
+  if (tag === "input" || tag === "textarea" || e.target.isContentEditable) return;
+
+  if (e.key === "Escape" && modal.classList.contains("open")) {
+    closeModal();
+    return;
+  }
+
+  if (e.key >= "1" && e.key <= "3") {
+    const idx = Number(e.key) - 1;
+    if (idx < CASES[state.caseIndex].options.length) castVote(idx);
+    return;
+  }
+
+  if (e.key === "ArrowRight") { e.preventDefault(); goToCase(state.caseIndex + 1); }
+  if (e.key === "ArrowLeft")  { e.preventDefault(); goToCase(state.caseIndex - 1); }
+});
+
+/* ============================================================
+   BOOT
+   ============================================================ */
+renderMediaBoard();
+render();
+</script>
+</body>
+</html>
