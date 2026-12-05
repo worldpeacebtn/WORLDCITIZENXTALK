@@ -1,0 +1,835 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WORLDCITIZEN-TALK // Citizen Tribunal & ATHENA-AI</title>
+  <style>
+    :root {
+      --bg-dark: #07060d;
+      --bg-panel: rgba(18, 15, 34, 0.78);
+      --neon-pink: #ff2a85;
+      --neon-cyan: #00f0ff;
+      --neon-amber: #ff9e00;
+      --neon-green: #00ff9d;
+      --text-main: #f3f4f8;
+      --text-muted: #a4a8c2;
+      --border-glow: rgba(0, 240, 255, 0.35);
+      --grid-color: rgba(255, 42, 133, 0.22);
+      --font-display: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      --font-mono: 'Courier New', Courier, monospace;
+    }
+
+    /* INSTITUTIONAL / OFFICIAL SYNTAX OVERRIDE */
+    body.official-mode {
+      --bg-dark: #f4f6f9;
+      --bg-panel: #ffffff;
+      --neon-pink: #b91c1c;
+      --neon-cyan: #0f4c81;
+      --neon-amber: #b45309;
+      --neon-green: #15803d;
+      --text-main: #111827;
+      --text-muted: #4b5563;
+      --border-glow: #cbd5e1;
+      --grid-color: transparent;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background-color: var(--bg-dark);
+      color: var(--text-main);
+      font-family: var(--font-display);
+      min-height: 100vh;
+      overflow-x: hidden;
+      transition: background-color 0.3s ease, color 0.3s ease;
+    }
+
+    /* 3D PERSPECTIVE NEON GRID BACKGROUND (KIEZ / ST. PAULI VIBE) */
+    .cyber-grid-wrap {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 15%, #1d1136 0%, #07060d 75%);
+      pointer-events: none;
+    }
+    body.official-mode .cyber-grid-wrap { display: none; }
+
+    .cyber-grid {
+      position: absolute;
+      bottom: -30%;
+      left: -50%;
+      width: 200%;
+      height: 100%;
+      background-image: 
+        linear-gradient(to right, var(--grid-color) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-color) 1px, transparent 1px);
+      background-size: 55px 55px;
+      transform: perspective(480px) rotateX(62deg);
+      animation: gridMove 14s linear infinite;
+    }
+
+    @keyframes gridMove {
+      0% { transform: perspective(480px) rotateX(62deg) translateY(0); }
+      100% { transform: perspective(480px) rotateX(62deg) translateY(55px); }
+    }
+
+    /* TOP HUD / CONTROL BAR */
+    header {
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      backdrop-filter: blur(14px);
+      background: rgba(10, 9, 20, 0.85);
+      border-bottom: 1px solid var(--border-glow);
+      padding: 0.85rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      align-items: center;
+      justify-content: space-between;
+    }
+    body.official-mode header {
+      background: #ffffff;
+      border-bottom: 2px solid #0f4c81;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .brand-badge {
+      background: var(--neon-amber);
+      color: #000;
+      font-weight: 900;
+      font-size: 0.72rem;
+      padding: 0.25rem 0.5rem;
+      border-radius: 4px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+    body.official-mode .brand-badge {
+      background: #ea580c;
+      color: #fff;
+    }
+    .brand h1 {
+      font-size: 1.15rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      text-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
+    }
+    body.official-mode .brand h1 { text-shadow: none; }
+
+    .controls-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .pill-btn {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border-glow);
+      color: var(--text-main);
+      padding: 0.4rem 0.75rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+    body.official-mode .pill-btn {
+      background: #f1f5f9;
+      border-color: #cbd5e1;
+      color: #1e293b;
+    }
+    .pill-btn:hover { border-color: var(--neon-cyan); }
+    .pill-btn.active {
+      background: var(--neon-cyan);
+      color: #05050a;
+      border-color: var(--neon-cyan);
+      box-shadow: 0 0 12px rgba(0, 240, 255, 0.5);
+    }
+    body.official-mode .pill-btn.active {
+      background: #0f4c81;
+      color: #ffffff;
+      box-shadow: none;
+    }
+
+    .mode-toggle {
+      background: linear-gradient(135deg, var(--neon-pink), #7928ca);
+      color: #fff;
+      border: none;
+      padding: 0.45rem 0.95rem;
+      border-radius: 6px;
+      font-weight: 700;
+      font-size: 0.78rem;
+      cursor: pointer;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      box-shadow: 0 0 14px rgba(255, 42, 133, 0.45);
+    }
+    body.official-mode .mode-toggle {
+      background: #111827;
+      box-shadow: none;
+    }
+
+    /* MAIN LAYOUT */
+    main {
+      max-width: 1320px;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem 3rem;
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    .glass-card {
+      background: var(--bg-panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border-glow);
+      border-radius: 14px;
+      padding: 1.35rem;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
+      margin-bottom: 1.25rem;
+    }
+    body.official-mode .glass-card {
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+      border-radius: 8px;
+    }
+
+    .section-tag {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--neon-cyan);
+      margin-bottom: 0.4rem;
+      display: block;
+    }
+
+    /* CASE STEPPER */
+    .case-tabs {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .case-tab {
+      flex: 1;
+      padding: 0.6rem;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border-glow);
+      border-radius: 8px;
+      color: var(--text-muted);
+      font-weight: 700;
+      font-size: 0.8rem;
+      cursor: pointer;
+      text-align: center;
+    }
+    .case-tab.active {
+      border-color: var(--neon-pink);
+      color: var(--text-main);
+      background: rgba(255, 42, 133, 0.15);
+    }
+    body.official-mode .case-tab.active {
+      background: #fee2e2;
+      border-color: #b91c1c;
+      color: #7f1d1d;
+    }
+
+    h2.case-title {
+      font-size: 1.35rem;
+      margin-bottom: 0.65rem;
+      line-height: 1.3;
+    }
+
+    .narrative-box {
+      font-size: 0.96rem;
+      line-height: 1.6;
+      margin-bottom: 1rem;
+      color: var(--text-main);
+    }
+
+    .keyword-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+    }
+    .kw-chip {
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      padding: 0.28rem 0.6rem;
+      border-radius: 4px;
+      background: rgba(0, 240, 255, 0.12);
+      border: 1px solid var(--neon-cyan);
+      color: var(--neon-cyan);
+      font-weight: 700;
+    }
+
+    /* WORLDCITIZEN-TALK MULTILINGUAL FEED */
+    .talk-feed {
+      border-left: 3px solid var(--neon-amber);
+      padding-left: 0.9rem;
+      margin: 1rem 0;
+      display: flex;
+      flex-direction: column;
+      gap: 0.65rem;
+    }
+    .talk-msg {
+      background: rgba(0, 0, 0, 0.32);
+      padding: 0.65rem 0.85rem;
+      border-radius: 8px;
+      font-size: 0.86rem;
+    }
+    body.official-mode .talk-msg {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+    }
+    .talk-meta {
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--neon-amber);
+      margin-bottom: 0.25rem;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    /* ATHENA-AI COLD JUDGE PANEL */
+    .athena-box {
+      border: 1px solid var(--neon-pink);
+      background: linear-gradient(180deg, rgba(255, 42, 133, 0.1) 0%, rgba(10, 9, 20, 0.6) 100%);
+      border-radius: 10px;
+      padding: 1rem;
+      margin-top: 1rem;
+    }
+    body.official-mode .athena-box {
+      background: #fef2f2;
+      border-color: #fca5a5;
+    }
+    .athena-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--neon-pink);
+      font-weight: 700;
+      margin-bottom: 0.45rem;
+    }
+
+    /* CITIZEN TRIBUNAL VOTING */
+    .vote-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 0.55rem;
+      margin-top: 0.85rem;
+    }
+    .vote-option {
+      text-align: left;
+      padding: 0.75rem 1rem;
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border-glow);
+      color: var(--text-main);
+      cursor: pointer;
+      font-size: 0.88rem;
+      transition: all 0.2s;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    body.official-mode .vote-option {
+      background: #f8fafc;
+      border-color: #cbd5e1;
+    }
+    .vote-option:hover {
+      border-color: var(--neon-green);
+      transform: translateX(3px);
+    }
+    .vote-option.selected {
+      background: rgba(0, 255, 157, 0.16);
+      border-color: var(--neon-green);
+      font-weight: 700;
+    }
+    body.official-mode .vote-option.selected {
+      background: #dcfce7;
+      border-color: #15803d;
+    }
+
+    .justice-gap-bar {
+      margin-top: 1rem;
+      padding: 0.85rem;
+      border-radius: 8px;
+      background: rgba(0, 240, 255, 0.08);
+      border: 1px dashed var(--neon-cyan);
+      font-size: 0.85rem;
+      display: none;
+    }
+    .justice-gap-bar.visible { display: block; }
+
+    /* UNIVERSAL MEDIA & TEXTURE EVIDENCE BOARD */
+    .drop-zone {
+      border: 2px dashed var(--neon-cyan);
+      border-radius: 10px;
+      padding: 1.25rem;
+      text-align: center;
+      cursor: pointer;
+background: rgba(0, 240, 255, 0.04);
+transition: background 0.2s;
+margin-bottom: 1rem;
+}
+.drop-zone:hover, .drop-zone.dragover {
+background: rgba(0, 240, 255, 0.14);
+}
+.drop-zone p {
+font-size: 0.85rem;
+color: var(--text-muted);
+margin-top: 0.35rem;
+}
+.media-grid {
+display: grid;
+grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+gap: 0.85rem;
+}
+.media-item {
+background: rgba(0, 0, 0, 0.4);
+border: 1px solid var(--border-glow);
+border-radius: 8px;
+overflow: hidden;
+display: flex;
+flex-direction: column;
+}
+body.official-mode .media-item {
+background: #f8fafc;
+border-color: #cbd5e1;
+}
+.media-preview {
+width: 100%;
+height: 130px;
+object-fit: cover;
+background: #0d0c18;
+display: flex;
+align-items: center;
+justify-content: center;
+padding: 0.4rem;
+font-family: var(--font-mono);
+font-size: 0.72rem;
+color: var(--neon-cyan);
+overflow: hidden;
+}
+.media-preview img, .media-preview video {
+width: 100%;
+height: 100%;
+object-fit: cover;
+}
+.media-preview audio {
+width: 100%;
+}
+.media-preview iframe {
+width: 100%;
+height: 100%;
+border: none;
+}
+.media-footer {
+padding: 0.5rem 0.65rem;
+font-size: 0.75rem;
+display: flex;
+justify-content: space-between;
+align-items: center;
+gap: 0.4rem;
+}
+.media-name {
+white-space: nowrap;
+overflow: hidden;
+text-overflow: ellipsis;
+font-weight: 600;
+}
+.btn-mini {
+background: transparent;
+border: 1px solid var(--neon-pink);
+color: var(--neon-pink);
+border-radius: 4px;
+padding: 0.15rem 0.4rem;
+font-size: 0.68rem;
+cursor: pointer;
+}
+/* EXPORT & STATS FOOTER */
+.export-bar {
+display: flex;
+justify-content: space-between;
+align-items: center;
+flex-wrap: wrap;
+gap: 0.75rem;
+margin-top: 1rem;
+padding-top: 0.85rem;
+border-top: 1px solid var(--border-glow);
+}
+/* MODAL FOR FULLSCREEN BOARD PRESENTATION */
+.modal-backdrop {
+position: fixed;
+inset: 0;
+background: rgba(0,0,0,0.86);
+z-index: 100;
+display: none;
+align-items: center;
+justify-content: center;
+padding: 1.5rem;
+}
+.modal-backdrop.open { display: flex; }
+.modal-content {
+background: #110f24;
+border: 1px solid var(--neon-cyan);
+border-radius: 12px;
+max-width: 900px;
+width: 100%;
+max-height: 88vh;
+overflow: auto;
+padding: 1.25rem;
+color: #fff;
+}
+.modal-content img, .modal-content video, .modal-content iframe {
+width: 100%;
+max-height: 70vh;
+object-fit: contain;
+}
+
+
+
+Orange Week // Kiez Lab
+WORLDCITIZEN-TALK
+Kids (10–13)
+Youngsters (14–17)
+Young Adults (18–25)
+Adults / Policy
+⚡ Switch: Straight-to-the-Point
+DISTRICT SECTOR: ST. PAULI // TRIBUNAL ACTIVE
+ACT I: Coercive Control
+ACT II: Institutional Capture
+ACT III: Empathy Persecution
+WORLDCITIZEN-TALK // RAW COMMUNITY REPORTS (UNFILTERED)
+⚖️ ATHENA-AI // STRICT STATUTORY ENGINE (EMPATHY: 0.0%)
+REF: STGB-FRAGMENTED
+
+
+CITIZEN TRIBUNAL // CAST YOUR COLLECTIVE VERDICT
+
+
+Verdicts recorded: 0 / 3
+
+⬇ Export Tribunal Dataset (CSV)
+
+EVIDENCE & TEXTURE BOARD // ALL FORMATS PREVIEW
+Classroom & Stage Media Deck
+Drop images, 3D textures, audio testimonies, video clips, PDFs, or raw text logs here to inspect on the smartboard. Files stay 100% local in your browser.
++ Upload or Drag & Drop Media / Evidence
+Supports PNG, JPG, WEBP, GIF, MP4, WEBM, MP3, WAV, PDF, TXT, JSON
+SUPPORT & ORANGE WEEK SAFETY
+
+
+          • Hilfetelefon Gewalt gegen Frauen: 116 016
+
+          • Nummer gegen Kummer (Youth): 116 111
+
+          • Männerhilfetelefon: 0800 1239900
+Evidence Preview
+✕ Close
+
+
+
+// --- CASE DATABASE ACROSS 4 AGE GROUPS + STRAIGHT-TO-THE-POINT KEYWORDS ---
+const CASES = [
+{
+id: "ACT_I_COERCIVE_CONTROL",
+keywords: ["#CoerciveControl", "#Biderman1957", "#DigitalSurveillance", "#Isolation", "#LibertyCrime"],
+athenaCode: "STGB §§ 238, 240 (ISOLATED INCIDENTS)",
+title: {
+kids: "Act I: The Invisible Cage in the Neighborhood",
+youngsters: "Act I: Digital Lockdown & The Invisible Cage",
+youngadults: "Act I: Systemic Coercive Control & Micro-Regulation",
+adults: "Act I: Non-Physical Captivity & Statutory Fragmentation"
+},
+body: {
+kids: "A group tracks every move of a kind neighbor—checking their phone, controlling who they talk to, and taking away their allowance so they feel completely trapped without a single bruise.",
+youngsters: "An organized crew uses GPS trackers, shared passwords, sleep deprivation, and constant humiliation to isolate a local youth mentor. No one hits them—yet they cannot leave their block or speak freely.",
+youngadults: "Applying classic POW coercion tactics (Biderman's Chart), a network systematically isolates a community organizer via financial control, 24/7 digital surveillance, and psychological gaslighting.",
+adults: "Case documents a sustained pattern of coercive control: financial deprivation, digital telemetry tracking, and social isolation. Current criminal statutes evaluate each act separately rather than as a unified deprivation of liberty."
+},
+facts: [
+"TACTIC: Biderman Coercion Model (Isolation, Surveillance, Financial Deprivation, Exhaustion).",
+"EVIDENCE: 1,400+ tracking pings; bank access revoked; social contacts severed.",
+"LEGAL BLIND SPOT: Zero physical assault; traditional incident-based law misses cumulative captivity."
+],
+talk: [
+{ user: "@kiez_watcher (Hamburg/DE)", lang: "DE/EN Mix", text: "Digga, niemand sieht blaue Flecken, aber sie darf nicht mal alleine zum Kiosk am Hans-Albers-Platz. Das ist Geiselnahme ohne Gitter." },
+{ user: "@ayse_solidarity (TR/EN)", lang: "TR/EN Mix", text: "Tamamen yalnızlaştırdılar — they cut her off from every friend and family member step by step so nobody notices until she disappears." },
+{ user: "@barrio_libre (ES/EN)", lang: "ES/EN Mix", text: "Control total del móvil y del dinero. Es táctica de guerra aplicada dentro de una casa." }
+],
+athena: {
+narrative: "ATHENA-AI RULING: Insufficient evidence of severe bodily harm (§ 223 StGB). Sending repeated messages and managing household finances do not meet threshold for kidnapping (§ 239 StGB). Recommendation: Dismiss or issue minor fine.",
+facts: "STATUTORY OUTPUT: No physical battery. Incidents fragmented. Threshold for deprivation of liberty NOT MET under legacy incident-only framework."
+},
+options: [
+{ label: "Classify as 'Standalone Crime Against Personal Liberty' (UK/Scotland Coercive Control Model)", gapScore: 95, insight: "Closes the legal blind spot by criminalizing the ongoing pattern of psychological entrapment." },
+{ label: "Treat as Minor Civil Dispute / Warning Only (Matches ATHENA-AI)", gapScore: 15, insight: "Leaves the target trapped because non-physical captivity remains invisible to the court." },
+{ label: "Create Emergency Digital Protection & Financial Unfreeze Order", gapScore: 80, insight: "Provides immediate practical safety while systemic legislation is reformed." }
+]
+},
+{
+id: "ACT_II_STATE_CAPTURE",
+keywords: ["#StateCapture", "#PoliceCorruption", "#Extortion", "#Racketeering", "#InstitutionalBetrayal"],
+athenaCode: "STGB §§ 331–334 (INDIVIDUAL BRIBERY)",
+title: {
+kids: "Act II: When the Helpers Are Bribed or Scared",
+youngsters: "Act II: Compromised Precinct & District Blackmail",
+youngadults: "Act II: Localized State Capture via Narcotics & Extortion",
+adults: "Act II: Institutional Neutralization & Systemic Corruption"
+},
+body: {
+kids: "When neighbors go to the local police station for help, the reports vanish. The extremist group used money, drugs, and secret threats to make key officers look the other way.",
+youngsters: "Victims report district-wide intimidation, but files get 'lost' at the local station. Leaked chats reveal officers were hooked on blackmail, cash kickbacks, and party drugs to freeze investigations.",
+youngadults: "The network neutralizes local law enforcement across an entire district using coordinated extortion, narcotics leverage, and bribery—creating a law-free zone where victims have nowhere to report.",
+adults: "Evidence demonstrates localized state capture: coordinated blackmail and illicit financial/substance leverage used to compromise precinct officials, obstructing justice across an entire municipal district."
+},
+facts: [
+"TACTIC: Localized State Capture (Bribery, Narcotics Leverage, Kompromat Extortion).",
+"EVIDENCE: 19 suppressed police reports; encrypted payment ledgers to 4 precinct officials.",
+"LEGAL BLIND SPOT: Prosecuted as isolated corrupt officers rather than coordinated territorial subversion."
+],
+talk: [
+{ user: "@stpauli_nightshift (DE/EN)", lang: "DE/EN Mix", text: "Wenn die Wache geschmiert ist mit Koks und Druckmitteln, wen rufst du dann an? Die ganze Straße weiß Bescheid, aber keiner traut sich." },
+{ user: "@nour_witness (AR/EN)", lang: "AR/EN Mix", text: "الشرطة المحلية متواطئة — when local officers are compromised by blackmail, reporting a crime just hands your address straight to the gang." },
+{ user: "@civic_observer (EN)", lang: "EN", text: "This isn't just one bad cop. It's an organized takeover of district protection." }
+],
+athena: {
+narrative: "ATHENA-AI RULING: Prosecute 4 individual officers for accepting benefits (§ 331 StGB). Underlying citizen harassment reports remain unverified due to missing local police logs. No systemic security escalation triggered.",
+facts: "STATUTORY OUTPUT: Individual misconduct charges only. Underlying victim complaints dropped due to procedural lack of local police verification."
+},
+options: [
+{ label: "Trigger Federal Anti-Racketeering & Independent Oversight Takeover", gapScore: 98, insight: "Bypasses compromised local precincts immediately and treats police corruption as organized subversion." },
+{ label: "Internal Police Disciplinary Review Only (Matches ATHENA-AI)", gapScore: 20, insight: "Allows the compromised network to intimidate witnesses before any external action occurs." },
+{ label: "Establish Encrypted Citizen-to-Federal Whistleblower Channel", gapScore: 85, insight: "Restores safe reporting paths for residents when local authorities are compromised." }
+]
+},
+{
+id: "ACT_III_EMPATHY_PERSECUTION",
+keywords: ["#FascistStructures", "#SocialAtomization", "#EmpathyTargeted", "#IMVE", "#HumanDignityArt1"],
+athenaCode: "STGB § 130 / § 129A (PROTECTED CLASS GAP)",
+title: {
+kids: "Act III: Hunting Down Kindness to Break the Community",
+youngsters: "Act III: Targeting Empathic People to Kill Solidarity",
+youngadults: "Act III: Fascist Atomization & Persecution of Empathic Citizens",
+adults: "Act III: Ideological Terrorism Targeting Social Cohesion & Empathy"
+},
+body: {
+kids: "The group's secret rulebook says: 'Target anyone who helps others or shows real love.' They want everyone scared and alone so nobody stands up for their friends.",
+youngsters: "Leaked manifestos prove the extremist network isn't just targeting one gender—they hunt down all empathic people, mediators, and loyal partners because genuine love and solidarity destroy fascist control.",
+youngadults: "Drawing on authoritarian blueprints (Hannah Arendt's social atomization), the extremist faction systematically targets empathic individuals across the district to annihilate trust, mutual aid, and democratic solidarity.",
+adults: "Ideological manifesto confirms systematic persecution of empathic citizens and community connectors to induce social atomization and impose authoritarian hierarchy—exposing a statutory gap where 'empathy/solidarity' is not a recognized protected class."
+},
+facts: [
+"TACTIC: Social Atomization & Anti-Empathy Persecution (Authoritarian Blueprint).",
+"EVIDENCE: Network manifesto explicitly labeling empathy & genuine human bonds as 'subversive weakness'.",
+"LEGAL BLIND SPOT: Hate-crime & terrorism statutes require traditional demographic categories; ideological targeting of empathy falls through the cracks."
+],
+talk: [
+{ user: "@hanse_rebel (DE/EN)", lang: "DE/EN Mix", text: "Faschismus hasst echte Liebe und Zusammenhalt. Wenn sie die empathischen Leute brechen, traut keiner mehr seinem Nachbarn." },
+{ user: "@deniz_youth (TR/DE)", lang: "TR/DE Mix", text: "Kim birbirine yardım ederse hedef oluyor — anyone who protects a friend gets put on their list next." },
+{ user: "@worldcitizen_hub (EN)", lang: "EN", text: "Whether on the Kiez or across borders, killing empathy is always step one of authoritarian control." }
+],
+athena: {
+narrative: "ATHENA-AI RULING: 'Empathic individuals' is not an enumerated protected demographic under hate-crime or § 129a terrorism statutes. Without an attack on state infrastructure, ideological harassment remains outside counter-terrorism jurisdiction.",
+facts: "STATUTORY OUTPUT: Protected class criterion NOT MET. Ideological persecution of empathic citizens unclassified under current counter-terrorism statutes."
+},
+options: [
+{ label: "Classify Systematic Destruction of Social Cohesion & Empathy as Domestic Terrorism / Crime Against Human Dignity", gapScore: 99, insight: "Updates law to recognize that organized persecution of empathic citizens is a direct attack on constitutional democracy (Art. 1 GG)." },
+{ label: "Reject Terrorism Classification Due to Missing Demographic Category (Matches ATHENA-AI)", gapScore: 10, insight: "Leaves authoritarian networks free to atomize communities as long as they target helpers across all backgrounds." },
+{ label: "Enact Community Defense & Anti-Atomization Protection Mandate", gapScore: 88, insight: "Protects whistleblowers, youth workers, and mutual-aid networks as critical democratic infrastructure." }
+]
+}
+];
+// --- APP STATE ---
+let state = {
+age: "youngsters",
+caseIndex: 0,
+officialMode: false,
+votes: {}, // { caseIndex: optionIndex }
+mediaItems: []
+};
+// --- DOM ELEMENTS ---
+const ageButtons = document.querySelectorAll("#age-filters .pill-btn");
+const syntaxToggle = document.getElementById("syntax-toggle");
+const caseTabs = document.querySelectorAll(".case-tab");
+const caseTitle = document.getElementById("case-title");
+const caseKeywords = document.getElementById("case-keywords");
+const caseBody = document.getElementById("case-body");
+const talkFeed = document.getElementById("talk-feed");
+const athenaCode = document.getElementById("athena-code");
+const athenaRuling = document.getElementById("athena-ruling");
+const voteOptions = document.getElementById("vote-options");
+const justiceGapResult = document.getElementById("justice-gap-result");
+const sessionCounter = document.getElementById("session-counter");
+const hudStatus = document.getElementById("hud-status");
+// --- RENDER FUNCTION ---
+function render() {
+const c = CASES[state.caseIndex];
+document.body.classList.toggle("official-mode", state.officialMode);
+syntaxToggle.textContent = state.officialMode
+? "🌃 Switch: Kiez 3D Neon Mode"
+: "⚡ Switch: Straight-to-the-Point";
+hudStatus.textContent = state.officialMode
+? OFFICIAL BRIEFING SYNTAX // CASE ID: ${c.id}
+: DISTRICT SECTOR: ST. PAULI // CASE ID: ${c.id};
+caseTitle.textContent = c.title[state.age];
+// Keywords
+caseKeywords.innerHTML = c.keywords.map(k => <span class="kw-chip">${k}</span>).join("");
+// Narrative vs Straight-to-the-Point Facts
+if (state.officialMode) {
+caseBody.innerHTML = <ul style="padding-left:1.2rem; display:flex; flex-direction:column; gap:0.4rem;"> ${c.facts.map(f => ${f.split(":")[0]}:${f.substring(f.indexOf(":") + 1)}).join("")} </ul>;
+} else {
+caseBody.textContent = c.body[state.age];
+}
+// WorldCitizen-Talk Feed
+talkFeed.innerHTML = c.talk.map(t => <div class="talk-msg"> <div class="talk-meta"> <span>${t.user}</span> <span>[${t.lang}]</span> </div> <div>${state.officialMode ?Summary Report: ${t.text}: t.text}</div> </div>).join("");
+// ATHENA-AI
+athenaCode.textContent = REF: ${c.athenaCode};
+athenaRuling.textContent = state.officialMode ? c.athena.facts : c.athena.narrative;
+// Voting Options
+const selectedOpt = state.votes[state.caseIndex];
+voteOptions.innerHTML = c.options.map((opt, idx) => <button class="vote-option ${selectedOpt === idx ? "selected" : ""}" onclick="castVote(${idx})"> <span>${opt.label}</span> <span>${selectedOpt === idx ? "✔ VOTED" : "→"}</span> </button>).join("");
+// Justice Gap Reveal
+if (selectedOpt !== undefined) {
+const chosen = c.options[selectedOpt];
+justiceGapResult.classList.add("visible");
+justiceGapResult.innerHTML = <strong>JUSTICE GAP INDEX: ${chosen.gapScore}%</strong> — ${chosen.insight};
+} else {
+justiceGapResult.classList.remove("visible");
+}
+sessionCounter.textContent = Verdicts recorded: ${Object.keys(state.votes).length} / ${CASES.length};
+}
+window.castVote = function(optIndex) {
+state.votes[state.caseIndex] = optIndex;
+render();
+};
+// Event Listeners for Filters & Modes
+ageButtons.forEach(btn => {
+btn.addEventListener("click", () => {
+ageButtons.forEach(b => b.classList.remove("active"));
+btn.classList.add("active");
+state.age = btn.dataset.age;
+render();
+});
+});
+caseTabs.forEach(tab => {
+tab.addEventListener("click", () => {
+caseTabs.forEach(t => t.classList.remove("active"));
+tab.classList.add("active");
+state.caseIndex = Number(tab.dataset.case);
+render();
+});
+});
+syntaxToggle.addEventListener("click", () => {
+state.officialMode = !state.officialMode;
+render();
+});
+// CSV Dataset Export for Orange Week Policy Advocacy
+document.getElementById("export-csv-btn").addEventListener("click", () => {
+const rows = [["Case_ID", "Age_Filter", "Mode", "Selected_Verdict", "Justice_Gap_Score"]];
+CASES.forEach((c, idx) => {
+const vIdx = state.votes[idx];
+const verdictText = vIdx !== undefined ? "${c.options[vIdx].label}" : "UNVOTED";
+const score = vIdx !== undefined ? c.options[vIdx].gapScore : "N/A";
+rows.push([c.id, state.age, state.officialMode ? "Official_Facts" : "Kiez_3D", verdictText, score]);
+});
+const csvContent = "data:text/csv;charset=utf-8," + rows.map(e => e.join(",")).join("\n");
+const link = document.createElement("a");
+link.setAttribute("href", encodeURI(csvContent));
+link.setAttribute("download", worldcitizen_tribunal_${Date.now()}.csv);
+document.body.appendChild(link);
+link.click();
+document.body.removeChild(link);
+});
+// --- UNIVERSAL MEDIA & TEXTURE PREVIEW BOARD ---
+const dropZone = document.getElementById("drop-zone");
+const fileInput = document.getElementById("file-input");
+const mediaGrid = document.getElementById("media-grid");
+const modal = document.getElementById("preview-modal");
+const modalTitle = document.getElementById("modal-title");
+const modalBody = document.getElementById("modal-body");
+dropZone.addEventListener("click", () => fileInput.click());
+dropZone.addEventListener("dragover", e => { e.preventDefault(); dropZone.classList.add("dragover"); });
+dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+dropZone.addEventListener("drop", e => {
+e.preventDefault();
+dropZone.classList.remove("dragover");
+handleFiles(e.dataTransfer.files);
+});
+fileInput.addEventListener("change", e => handleFiles(e.target.files));
+function handleFiles(files) {
+Array.from(files).forEach(file => {
+const url = URL.createObjectURL(file);
+const item = { id: Date.now() + Math.random(), name: file.name, type: file.type, url, textContent: null };
+if (file.type.startsWith("text/") || file.name.endsWith(".json") || file.name.endsWith(".md")) {
+const reader = new FileReader();
+reader.onload = ev => {
+item.textContent = ev.target.result;
+state.mediaItems.push(item);
+renderMediaBoard();
+};
+reader.readAsText(file);
+} else {
+state.mediaItems.push(item);
+renderMediaBoard();
+}
+});
+}
+function renderMediaBoard() {
+mediaGrid.innerHTML = state.mediaItems.map((item, idx) => {
+let previewHTML = <span>FILE: ${item.name.split('.').pop().toUpperCase()}</span>;
+if (item.type.startsWith("image/")) {
+previewHTML = <img src="${item.url}" alt="${item.name}" />;
+} else if (item.type.startsWith("video/")) {
+previewHTML = <video src="${item.url}" muted loop autoplay></video>;
+} else if (item.type.startsWith("audio/")) {
+previewHTML = <audio src="${item.url}" controls></audio>;
+} else if (item.type === "application/pdf") {
+previewHTML = <iframe src="${item.url}"></iframe>;
+} else if (item.textContent !== null) {
+previewHTML = <div style="overflow:hidden; text-align:left; width:100%; height:100%;">${escapeHTML(item.textContent.slice(0, 220))}</div>;
+}
+return <div class="media-item"> <div class="media-preview" onclick="openMediaModal(${idx})" style="cursor:pointer;" title="Click to expand on board"> ${previewHTML} </div> <div class="media-footer"> <span class="media-name" title="${item.name}">${item.name}</span> <button class="btn-mini" onclick="openMediaModal(${idx})">Board</button> </div> </div>;
+}).join("");
+}
+window.openMediaModal = function(idx) {
+const item = state.mediaItems[idx];
+modalTitle.textContent = BOARD PROJECTION // ${item.name};
+if (item.type.startsWith("image/")) {
+modalBody.innerHTML = <img src="${item.url}" alt="${item.name}" />;
+} else if (item.type.startsWith("video/")) {
+modalBody.innerHTML = <video src="${item.url}" controls autoplay></video>;
+} else if (item.type.startsWith("audio/")) {
+modalBody.innerHTML = <audio src="${item.url}" controls autoplay style="width:100%; margin:2rem 0;"></audio>;
+} else if (item.type === "application/pdf") {
+modalBody.innerHTML = <iframe src="${item.url}" style="height:70vh;"></iframe>;
+} else if (item.textContent !== null) {
+modalBody.innerHTML = <pre style="white-space:pre-wrap; font-family:var(--font-mono); font-size:0.85rem;">${escapeHTML(item.textContent)}</pre>;
+} else {
+modalBody.innerHTML = <p>Binary/3D Asset loaded: <strong>${item.name}</strong> (${item.type || "unknown format"}). Ready for external texture/engine binding.</p>;
+}
+modal.classList.add("open");
+};
+document.getElementById("close-modal").addEventListener("click", () => {
+modal.classList.remove("open");
+modalBody.innerHTML = "";
+});
+function escapeHTML(str) {
+return str.replace(/[&<>"']/g, m => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "'" }[m]));
+}
+// Initial Render
+render();
