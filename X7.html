@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="color-scheme" content="dark" />
+<title>WORLDCITIZEN-TALK // TRIBUNAL 004</title>
+<style>
+  /* ============================================================
+     SYSTEM TOKENS & RESET
+     ============================================================ */
+  :root {
+    --bg: #06050b;
+    --panel: rgba(14, 11, 28, 0.85);
+    --panel-solid: #0d0a1c;
+    --pink: #ff2a85;
+    --cyan: #00f0ff;
+    --amber: #ff9e00;
+    --green: #00ff9d;
+    --red: #ff3355;
+    --text: #f3f4f8;
+    --muted: #9698b8;
+    --border: rgba(0, 240, 255, 0.4);
+    --glow-cyan: 0 0 15px rgba(0, 240, 255, 0.6);
+    --glow-pink: 0 0 15px rgba(255, 42, 133, 0.6);
+    --font-mono: 'Courier New', Courier, monospace;
+    --font-display: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --ease: cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  
+  html, body, #root { 
+    width: 100%; height: 100%; height: 100dvh; overflow: hidden; 
+    background: var(--bg); color: var(--text); font-family: var(--font-display);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  /* ============================================================
+     BOOT SCREEN
+     ============================================================ */
+  #boot-screen {
+    position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
+    background: var(--bg); z-index: 9999; text-align: center; padding: 2rem;
+  }
+  .boot-title { font-family: var(--font-mono); font-size: 1.2rem; color: var(--cyan); letter-spacing: 0.2em; text-shadow: var(--glow-cyan); }
+  .boot-bar { width: 200px; height: 2px; background: rgba(0,240,255,0.2); margin-top: 1rem; overflow: hidden; }
+  .boot-fill { width: 50%; height: 100%; background: var(--cyan); box-shadow: var(--glow-cyan); animation: bootMove 1.5s infinite ease-in-out; }
+  @keyframes bootMove { 0% { transform: translateX(-100%); } 100% { transform: translateX(200%); } }
+
+  /* ============================================================
+     LAYOUT: MOBILE APP STYLE
+     ============================================================ */
+  .app-container {
+    display: flex; flex-direction: column; width: 100%; height: 100%; position: relative;
+  }
+
+  /* --- STAGE (Top Visual Area) --- */
+  .stage {
+    flex: 1; position: relative; overflow: hidden;
+    border-bottom: 2px solid var(--border);
+    box-shadow: 0 10px 30px rgba(0,0,0,0.8) inset;
+  }
+  #scene-canvas { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; }
+  
+  /* Stage HUD Elements */
+  .stage-hud {
+    position: absolute; top: 0; left: 0; right: 0; z-index: 10;
+    display: flex; justify-content: space-between; padding: 0.6rem 0.8rem;
+    pointer-events: none;
+  }
+  .hud-box {
+    background: rgba(0,0,0,0.6); backdrop-filter: blur(8px);
+    border: 1px solid var(--border); border-radius: 6px;
+    padding: 0.3rem 0.6rem; font-family: var(--font-mono); font-size: 0.65rem;
+    color: var(--cyan); display: flex; align-items: center; gap: 0.4rem;
+    box-shadow: 0 0 10px rgba(0,240,255,0.2);
+  }
+  .hud-box.pink { color: var(--pink); border-color: var(--pink); box-shadow: 0 0 10px rgba(255,42,133,0.2); }
+  
+  /* Character Portraits */
+  .character-area {
+    position: absolute; bottom: 0; left: 0; right: 0; height: 70%; z-index: 5;
+    display: flex; align-items: flex-end; justify-content: center; pointer-events: none;
+  }
+  .char-portrait {
+    height: 100%; max-width: 80%; object-fit: contain; object-position: bottom;
+    filter: drop-shadow(0 0 20px rgba(0,240,255,0.4));
+    transition: transform 0.3s var(--ease);
+    transform-origin: bottom center;
+  }
+  .char-portrait.enter { animation: charEnter 0.5s var(--ease) forwards; }
+  @keyframes charEnter { from { opacity: 0; transform: translateY(20px) scale(0.95); } to { opacity: 1; transform: translateY(0) scale(1); } }
+
+  /* Holo-Boxes floating on stage */
+  .holo-data-node {
+    position: absolute; z-index: 8;
+    background: rgba(10, 5, 20, 0.7); backdrop-filter: blur(10px);
+    border: 1px solid var(--amber); border-radius: 4px;
+    padding: 0.5rem 0.8rem; font-size: 0.7rem; color: var(--amber);
+    box-shadow: 0 0 20px rgba(255, 158, 0, 0.2), inset 0 0 10px rgba(255, 158, 0, 0.1);
+    animation: floatNode 4s ease-in-out infinite alternate;
+    pointer-events: auto; cursor: pointer;
+  }
+  .holo-data-node::before { content: "⚠"; margin-right: 0.4rem; }
+  @keyframes floatNode { from { transform: translateY(0); } to { transform: translateY(-8px); } }
+
+  /* --- CONSOLE (Bottom Text/Action Area) --- */
+  .console {
+    height: 38%; min-height: 250px; background: var(--panel-solid); z-index: 20;
+    display: flex; flex-direction: column; position: relative;
+    border-top: 1px solid rgba(0,240,255,0.2);
+  }
+  .console::before {
+    content: ""; position: absolute; top: 0; left: 0; right: 0; height: 2px;
+    background: linear-gradient(90deg, transparent, var(--cyan), transparent);
+  }
+
+  /* Dialogue Box */
+  .dialogue-box {
+    flex: 1; padding: 1rem 1.2rem; display: flex; flex-direction: column;
+    overflow-y: auto; position: relative;
+  }
+  .speaker-tag {
+    display: inline-block; background: var(--cyan); color: #000;
+    font-weight: 900; font-size: 0.7rem; padding: 0.2rem 0.6rem;
+    border-radius: 4px; letter-spacing: 0.08em; text-transform: uppercase;
+    margin-bottom: 0.6rem; box-shadow: var(--glow-cyan);
+  }
+  .speaker-tag.opponent { background: var(--pink); box-shadow: var(--glow-pink); }
+  .dialogue-text {
+    font-size: 0.95rem; line-height: 1.6; color: var(--text);
+    flex: 1; white-space: pre-wrap;
+  }
+
+  /* Interaction Area (Buttons, Evidence, Cartridges) */
+  .interaction-deck {
+    padding: 0.8rem 1rem 1.2rem; background: rgba(0,0,0,0.4);
+    border-top: 1px solid rgba(255,255,255,0.05);
+    display: flex; gap: 0.5rem; flex-wrap: wrap;
+  }
+  
+  .btn {
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    color: var(--text); padding: 0.6rem 1rem; border-radius: 6px;
+    font-size: 0.8rem; font-weight: 700; font-family: inherit;
+    cursor: pointer; transition: all 0.2s var(--ease); flex: 1;
+    display: flex; align-items: center; justify-content: center; gap: 0.5rem;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn.primary { background: linear-gradient(135deg, var(--cyan), #0088aa); border: none; color: #000; box-shadow: var(--glow-cyan); }
+  .btn.danger { background: linear-gradient(135deg, var(--pink), #aa0055); border: none; color: #fff; box-shadow: var(--glow-pink); }
+  .btn.amber { background: linear-gradient(135deg, var(--amber), #aa6600); border: none; color: #000; box-shadow: 0 0 15px rgba(255,158,0,0.6); }
+
+  /* ============================================================
+     GAME MECHANICS: EVIDENCE & CROSS-EXAM
+     ============================================================ */
+  .evidence-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0.5rem; width: 100%; }
+  .ev-card {
+    background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+    border-radius: 6px; padding: 0.6rem; text-align: left; cursor: pointer;
+    transition: all 0.2s var(--ease);
+  }
+  .ev-card:active { background: rgba(0,240,255,0.1); border-color: var(--cyan); }
+  .ev-title { font-size: 0.75rem; font-weight: 800; color: var(--cyan); margin-bottom: 0.2rem; }
+  .ev-desc { font-size: 0.65rem; color: var(--muted); line-height: 1.3; }
+
+  .statement-box {
+    background: rgba(0,0,0,0.4); border: 1px solid rgba(255,255,255,0.1);
+    border-left: 3px solid var(--amber); padding: 0.8rem; border-radius: 4px;
+    font-style: italic; font-size: 0.85rem; margin-bottom: 0.6rem;
+  }
+
+  /* ============================================================
+     OBJECTION FLASH
+     ============================================================ */
+  .flash-overlay {
+    position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center;
+    pointer-events: none; animation: flashAnim 0.8s var(--ease) both;
+  }
+  .flash-overlay.objection { background: radial-gradient(circle, rgba(255,42,133,0.4), transparent 70%); }
+  .flash-overlay.gotcha { background: radial-gradient(circle, rgba(0,255,157,0.3), transparent 70%); }
+  .flash-text {
+    font-size: clamp(3rem, 15vw, 6rem); font-weight: 900; letter-spacing: 0.05em; transform: rotate(-5deg);
+  }
+  .flash-text.objection { color: var(--pink); text-shadow: 0 0 20px var(--pink), 0 0 50px var(--pink); }
+  .flash-text.gotcha { color: var(--green); text-shadow: 0 0 20px var(--green), 0 0 50px var(--green); }
+  @keyframes flashAnim { 0% { opacity: 0; transform: scale(0.5); } 20% { opacity: 1; transform: scale(1.1); } 80% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(1.2); } }
+
+  /* ============================================================
+     UPGRADE POCKETS (CARTRIDGES)
+     ============================================================ */
+  .cartridge-slot {
+    position: absolute; top: 10px; right: 10px; z-index: 50;
+    width: 50px; height: 60px; background: rgba(0,0,0,0.8);
+    border: 2px solid var(--border); border-radius: 4px;
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    padding-bottom: 4px; cursor: pointer; overflow: hidden;
+  }
+  .cartridge-slot::before {
+    content: ""; position: absolute; top: 5px; left: 5px; right: 5px; height: 30px;
+    background: #111; border: 1px solid rgba(255,255,255,0.1); border-radius: 2px;
+  }
+  .cartridge-slot span { font-size: 0.5rem; font-family: var(--font-mono); color: var(--cyan); z-index: 2; }
+  .cartridge-slot:active { transform: scale(0.95); border-color: var(--green); }
+  .cartridge-slot.active { border-color: var(--green); box-shadow: 0 0 15px var(--green); }
+
+  /* ============================================================
+     EDITOR MODE
+     ============================================================ */
+  .editor-overlay {
+    position: fixed; inset: 0; z-index: 500; pointer-events: none;
+    border: 2px dashed var(--amber); margin: 10px; border-radius: 10px;
+  }
+  .editor-panel {
+    position: absolute; bottom: 20px; left: 20px; right: 20px; background: rgba(10,10,15,0.95);
+    border: 1px solid var(--amber); border-radius: 8px; padding: 1rem; pointer-events: auto;
+    display: flex; flex-direction: column; gap: 0.5rem;
+  }
+  .editor-panel h4 { color: var(--amber); font-family: var(--font-mono); font-size: 0.8rem; }
+  .editor-input {
+    width: 100%; background: rgba(0,0,0,0.5); border: 1px solid var(--border);
+    color: var(--text); padding: 0.5rem; border-radius: 4px; font-family: var(--font-mono); font-size: 0.8rem;
+  }
+
+  /* Utilities */
+  .hidden { display: none !important; }
+  .mb-1 { margin-bottom: 0.5rem; }
+  .mt-1 { margin-top: 0.5rem; }
+  .text-center { text-align: center; }
+</style>
+</head>
+<body>
+
+<div id="root">
+  <div id="boot-screen">
+    <div class="boot-title">SYSTEM BOOT: TRIBUNAL 004</div>
+    <div class="boot-bar"><div class="boot-fill"></div></div>
+    <div style="margin-top: 1rem; font-size: 0.7rem; color: #9698b8;">Initializing Holo-Nexus...</div>
+  </div>
+</div>
+
+<!-- LIBRARIES -->
+<script src="https://cdn.jsdelivr.net/npm/react@18.2.0/umd/react.production.min.js" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/react-dom@18.2.0/umd/react-dom.production.min.js" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" crossorigin></script>
+<script src="https://cdn.jsdelivr.net/npm/@babel/standalone@7.23.6/babel.min.js" crossorigin></script>
+
+<script type="text/babel" data-presets="react">
+const { useState, useEffect, useRef } = React;
+
+/* ============================================================
+   THREE.JS SCENE
+   ============================================================ */
+function initThreeScene(canvas, themeColor = 0x00f0ff) {
+  if (typeof THREE === 'undefined') return () => {};
+  const scene = new THREE.Scene();
+  scene.fog = new THREE.FogExp2(0x06050b, 0.02);
+
+  const camera = new THREE.PerspectiveCamera(60, canvas.clientWidth / canvas.clientHeight, 0.1, 100);
+  camera.position.set(0, 2, 8);
+  camera.lookAt(0, 1, 0);
+
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+  renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+  // Grid
+  const grid = new THREE.GridHelper(40, 20, themeColor, 0x0a2a3a);
+  grid.position.y = 0;
+  grid.material.opacity = 0.4;
+  grid.material.transparent = true;
+  scene.add(grid);
+
+  // Altar
+  const altar = new THREE.Group();
+  const baseMat = new THREE.MeshBasicMaterial({ color: themeColor, transparent: true, opacity: 0.2 });
+  const ring1 = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.03, 8, 60), baseMat);
+  ring1.rotation.x = Math.PI / 2;
+  altar.add(ring1);
+  const ring2 = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.02, 8, 60), baseMat);
+  ring2.rotation.x = Math.PI / 2;
+  ring2.position.y = 0.2;
+  altar.add(ring2);
+  
+  const orb = new THREE.Mesh(new THREE.IcosahedronGeometry(0.3, 1), new THREE.MeshBasicMaterial({ color: 0xff2a85 }));
+  orb.position.y = 1.2;
+  altar.add(orb);
+  
+  const light = new THREE.PointLight(themeColor, 2, 20);
+  light.position.set(0, 2, 0);
+  altar.add(light);
+  scene.add(altar);
+
+  // Particles
+  const geo = new THREE.BufferGeometry();
+  const pos = new Float32Array(200 * 3);
+  for(let i=0; i<200; i++) {
+    pos[i*3] = (Math.random()-0.5)*30;
+    pos[i*3+1] = Math.random()*10;
+    pos[i*3+2] = (Math.random()-0.5)*20 - 2;
+  }
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  const particles = new THREE.Points(geo, new THREE.PointsMaterial({ color: themeColor, size: 0.05, transparent: true, opacity: 0.6 }));
+  scene.add(particles);
+
+  let rafId;
+  const clock = new THREE.Clock();
+  function animate() {
+    const t = clock.getElapsedTime();
+    ring1.rotation.z = t * 0.5;
+    ring2.rotation.z = -t * 0.8;
+    orb.position.y = 1.2 + Math.sin(t*2)*0.1;
+    orb.rotation.y = t;
+    altar.rotation.y = Math.sin(t*0.2)*0.2;
+    
+    const p = particles.geometry.attributes.position;
+    for(let i=0; i<200; i++) {
+      p.array[i*3+1] += 0.01;
+      if(p.array[i*3+1] > 10) p.array[i*3+1] = 0;
+    }
+    p.needsUpdate = true;
+
+    renderer.render(scene, camera);
+    rafId = requestAnimationFrame(animate);
+  }
+  animate();
+
+  const resize = () => {
+    if(!canvas) return;
+    camera.aspect = canvas.clientWidth / canvas.clientHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(canvas.clientWidth, canvas.clientHeight);
+  };
+  window.addEventListener('resize', resize);
+  return () => { cancelAnimationFrame(rafId); window.removeEventListener('resize', resize); };
+}
+
+/* ============================================================
+   GAME DATA & SCRIPT
+   ============================================================ */
+const SCRIPT = [
+  { id: 'intro', speaker: 'NARRATOR', text: "ST. PAULI, HAMBURG. Seven years ago, a humanitarian project was sabotaged by an apocalyptic cult. The team was kidnapped, trafficked, and erased. Today, the survivors invoke the Comintern Code.", char: null },
+  { id: 'intro2', speaker: 'SURVIVOR A', text: "We are not asking for revenge. We are asking for the pattern to be named. If you call this 'organized crime,' it stays local. If you call it a crime against humanity, it becomes something the world has to answer for.", char: 'survivor' },
+  { id: 'act1', speaker: 'ATHENA-AI', text: "RULING: Insufficient evidence of severe bodily harm. The trafficking allegations lack corroborating medical evidence because the data was fabricated. Recommendation: Dismiss.", char: 'athena' },
+  { id: 'evidence', speaker: 'YOU', text: "OBJECTION! The data was not fabricated by us, but by the cult! Let me present the evidence that proves the pattern.", action: 'present_evidence' },
+  { id: 'cross_exam', speaker: 'DEFECTOR', text: '"I was just a follower. We were told the project was dangerous. That\'s why we stopped it."', char: 'defector', action: 'cross_examine' },
+  { id: 'verdict', speaker: 'NARRATOR', text: "The tribunal has seen the pattern. The law must now decide: is this a crime against humanity?", action: 'verdict' }
+];
+
+const EVIDENCE = [
+  { id: 'e1', title: 'Cult Manifesto', desc: 'Frames empathy as "subversive weakness". Proves ideological targeting.' },
+  { id: 'e2', title: 'Medical File', desc: 'False diagnosis by compromised doctor. Proves severe mental harm.' },
+  { id: 'e3', title: 'Trafficking Ledger', desc: 'Survivors moved between locations. Proves enslavement.' }
+];
+
+const VERDICTS = [
+  { id: 'vstgb7', label: 'VStGB § 7 (Crime Against Humanity)', desc: 'Recognizes the widespread systematic attack. Creates a Präzedenzfall for Hamburg.' },
+  { id: 'orgcrime', label: 'Organized Crime', desc: 'Treats it as a local gang problem. Justice Gap remains 55% open.' }
+];
+
+/* ============================================================
+   MAIN APP COMPONENT
+   ============================================================ */
+function App() {
+  const [scriptIndex, setScriptIndex] = useState(0);
+  const [gameState, setGameState] = useState('dialogue'); // dialogue, evidence, cross, verdict
+  const [flash, setFlash] = useState(null);
+  const [editorMode, setEditorMode] = useState(false);
+  const [customText, setCustomText] = useState('');
+  const [cartridge, setCartridge] = useState(null);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const currentScript = SCRIPT[scriptIndex];
+  const canvasRef = useRef(null);
+
+  // Initialize Three.js
+  useEffect(() => {
+    if (canvasRef.current) {
+      const cleanup = initThreeScene(canvasRef.current);
+      return cleanup;
+    }
+  }, []);
+
+  // Advance Dialogue
+  const next = () => {
+    if (editorMode) return; // Prevent advancing while editing
+    if (currentScript.action) {
+      setGameState(currentScript.action === 'present_evidence' ? 'evidence' : currentScript.action === 'cross_examine' ? 'cross' : 'verdict');
+    } else if (scriptIndex < SCRIPT.length - 1) {
+      setScriptIndex(scriptIndex + 1);
+    }
+  };
+
+  // Handle Evidence Presentation
+  const presentEvidence = (ev) => {
+    if (ev.id === 'e1') {
+      triggerFlash('gotcha');
+      setTimeout(() => {
+        setGameState('dialogue');
+        setScriptIndex(scriptIndex + 1);
+      }, 1000);
+    } else {
+      triggerFlash('objection');
+    }
+  };
+
+  // Handle Cross-Examination
+  const pressStatement = () => {
+    triggerFlash('gotcha');
+    setTimeout(() => {
+      setGameState('dialogue');
+      setScriptIndex(scriptIndex + 1);
+    }, 1000);
+  };
+
+  // Trigger Flash Effect
+  const triggerFlash = (type) => {
+    setFlash(type);
+    setTimeout(() => setFlash(null), 800);
+  };
+
+  // Handle Upgrade Pocket (Cartridge) Upload
+  const handleCartridgeUpload = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    setIsUploading(true);
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      try {
+        const data = JSON.parse(event.target.result);
+        setCartridge(data);
+        triggerFlash('gotcha');
+      } catch (err) {
+        alert("Invalid Cartridge Format. Please upload a JSON file.");
+      }
+      setIsUploading(false);
+    };
+    reader.readAsText(file);
+  };
+
+  // Determine current character image
+  const getCharacter = () => {
+    if (cartridge && cartridge.character && currentScript.id === 'intro2') return cartridge.character;
+    if (currentScript.char === 'survivor') return 'https://i.imgur.com/8QO6wXy.png'; // Placeholder silhouette
+    if (currentScript.char === 'athena') return 'https://i.imgur.com/kK5yH3P.png'; // Placeholder AI
+    if (currentScript.char === 'defector') return 'https://i.imgur.com/1rW8z4e.png'; // Placeholder defector
+    return null;
+  };
+
+  return (
+    <div className="app-container">
+      {/* FLASH OVERLAY */}
+      {flash && (
+        <div className={`flash-overlay ${flash}`}>
+          <div className={`flash-text ${flash}`}>{flash === 'gotcha' ? 'GOTCHA!' : 'OBJECTION!'}</div>
+        </div>
+      )}
+
+      {/* EDITOR OVERLAY */}
+      {editorMode && <div className="editor-overlay" />}
+
+      {/* ==================== STAGE (TOP) ==================== */}
+      <div className="stage">
+        <canvas id="scene-canvas" ref={canvasRef} />
+        
+        {/* HUD */}
+        <div className="stage-hud">
+          <div className="hud-box pink">⚖ VStGB § 7</div>
+          <div className="hud-box">🔋 SYSTEM ONLINE</div>
+        </div>
+
+        {/* Floating Holo-Data */}
+        {gameState === 'dialogue' && currentScript.id === 'intro' && (
+          <div className="holo-data-node" style={{ top: '20%', left: '10%' }}>
+            TARGET: ST. PAULI
+          </div>
+        )}
+        {gameState === 'dialogue' && currentScript.id === 'act1' && (
+          <div className="holo-data-node" style={{ top: '30%', right: '10%', borderColor: 'var(--pink)', color: 'var(--pink)' }}>
+            ATHENA-AI ENGAGED
+          </div>
+        )}
+
+        {/* Character Portrait */}
+        <div className="character-area">
+          {getCharacter() && (
+            <img src={getCharacter()} alt="Character" className="char-portrait enter" />
+          )}
+        </div>
+
+        {/* UPGRADE POCKET (CARTRIDGE SLOT) */}
+        <div 
+          className={`cartridge-slot ${cartridge ? 'active' : ''}`}
+          onClick={() => document.getElementById('cartridge-input').click()}
+        >
+          <span>{cartridge ? 'MOD' : 'SLOT'}</span>
+        </div>
+        <input type="file" id="cartridge-input" accept=".json" className="hidden" onChange={handleCartridgeUpload} />
+      </div>
+
+      {/* ==================== CONSOLE (BOTTOM) ==================== */}
+      <div className="console">
+        
+        {/* Dialogue Box */}
+        <div className="dialogue-box">
+          <div className={`speaker-tag ${currentScript.speaker === 'ATHENA-AI' ? 'opponent' : ''}`}>
+            {cartridge && currentScript.id === 'intro2' ? cartridge.speakerName : currentScript.speaker}
+          </div>
+          <div 
+            className="dialogue-text"
+            contentEditable={editorMode}
+            suppressContentEditableWarning
+            onBlur={(e) => setCustomText(e.target.innerText)}
+          >
+            {customText || (cartridge && currentScript.id === 'intro2' ? cartridge.customDialogue : currentScript.text)}
+          </div>
+        </div>
+
+        {/* Interaction Deck (Buttons based on state) */}
+        <div className="interaction-deck">
+          {gameState === 'dialogue' && !currentScript.action && (
+            <button className="btn primary" onClick={next}>NEXT ▶</button>
+          )}
+
+          {gameState === 'evidence' && (
+            <div className="evidence-grid">
+              {EVIDENCE.map(ev => (
+                <div key={ev.id} className="ev-card" onClick={() => presentEvidence(ev)}>
+                  <div className="ev-title">{ev.title}</div>
+                  <div className="ev-desc">{ev.desc}</div>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {gameState === 'cross' && (
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              <div className="statement-box">"We were told the project was dangerous. That's why we stopped it."</div>
+              <button className="btn danger" onClick={pressStatement}>⚡ PRESS STATEMENT</button>
+            </div>
+          )}
+
+          {gameState === 'verdict' && (
+            <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '0.5rem' }}>
+              {VERDICTS.map(v => (
+                <button key={v.id} className={`btn ${v.id === 'vstgb7' ? 'primary' : ''}`} onClick={() => {
+                  triggerFlash('gotcha');
+                  setTimeout(() => setScriptIndex(scriptIndex + 1), 1000);
+                }}>
+                  {v.label}
+                </button>
+              ))}
+            </div>
+          )}
+
+          {/* EDITOR TOGGLE */}
+          <div style={{ width: '100%', display: 'flex', justifyContent: 'flex-end', marginTop: '0.5rem' }}>
+            <button 
+              className={`btn ${editorMode ? 'amber' : ''}`} 
+              style={{ flex: 'none', padding: '0.3rem 0.6rem', fontSize: '0.6rem' }}
+              onClick={() => setEditorMode(!editorMode)}
+            >
+              {editorMode ? 'SAVE & EXIT EDITOR' : '⚙ EDITOR MODE'}
+            </button>
+          </div>
+        </div>
+
+        {/* EDITOR PANEL */}
+        {editorMode && (
+          <div className="editor-panel">
+            <h4>EDITOR MODE ACTIVE</h4>
+            <p style={{ fontSize: '0.7rem', color: 'var(--muted)' }}>Click the dialogue box above to edit text. Or upload a background.</p>
+            <button className="btn amber mt-1" onClick={() => document.getElementById('bg-upload').click()}>UPLOAD STAGE BACKGROUND</button>
+            <input type="file" id="bg-upload" accept="image/*" className="hidden" onChange={(e) => {
+              const file = e.target.files[0];
+              if(file) {
+                const url = URL.createObjectURL(file);
+                const stage = document.querySelector('.stage');
+                stage.style.background = `url(${url}) center/cover`;
+                stage.style.backgroundBlendMode = 'overlay';
+                document.getElementById('scene-canvas').style.opacity = '0.3';
+              }
+            }} />
+          </div>
+        )}
+
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   BOOTSTRAP
+   ============================================================ */
+(function bootstrap() {
+  const rootEl = document.getElementById('root');
+  if (!rootEl) return;
+  if (typeof React === 'undefined' || typeof ReactDOM === 'undefined') {
+    rootEl.innerHTML = '<div style="color:#ff2a85;padding:2rem;text-align:center;font-family:monospace;">CRITICAL ERROR: LIBRARIES FAILED TO LOAD.</div>';
+    return;
+  }
+  try {
+    const root = ReactDOM.createRoot(rootEl);
+    root.render(<App />);
+  } catch (err) {
+    console.error(err);
+  }
+})();
+</script>
+</body>
+</html>
